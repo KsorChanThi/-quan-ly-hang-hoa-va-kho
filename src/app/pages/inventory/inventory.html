@@ -1,0 +1,48 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2 class="h4 m-0 fw-bold">Kiểm soát Tồn kho</h2>
+  <div class="d-flex gap-2">
+    <button class="btn btn-success" [disabled]="isLoading">📥 Tạo Phiếu Nhập</button>
+    <button class="btn btn-warning" [disabled]="isLoading">📤 Tạo Phiếu Xuất</button>
+  </div>
+</div>
+
+<div class="card shadow-sm border-0">
+  <table class="table table-hover align-middle m-0">
+    <thead class="table-dark">
+      <tr>
+        <th>Mã SP</th>
+        <th>Tên sản phẩm</th>
+        <th>Tồn kho thực tế</th>
+        <th>Định mức an toàn (Min)</th>
+        <th>Tình trạng cảnh báo</th>
+      </tr>
+    </thead>
+    
+    <!-- CÓ DỮ LIỆU -->
+    <tbody *ngIf="!isLoading && inventories.length > 0">
+      <tr *ngFor="let item of inventories" [class.table-danger]="item.stock <= item.minStock">
+        <td class="fw-semibold">{{ item.sku }}</td>
+        <td>{{ item.name }}</td>
+        <td class="fs-5 fw-bold">{{ item.stock }}</td>
+        <td>{{ item.minStock }}</td>
+        <td>
+          <span *ngIf="item.stock <= item.minStock" class="text-danger fw-bold">🚨 Cần nhập hàng</span>
+          <span *ngIf="item.stock > item.minStock" class="text-success">✅ An toàn</span>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- LOADING -->
+  <div *ngIf="isLoading" class="text-center py-5">
+    <div class="spinner-grow text-warning" role="status"></div>
+    <p class="mt-2 text-muted">Đang tải dữ liệu tồn kho...</p>
+  </div>
+
+  <!-- TRỐNG (EMPTY) -->
+  <div *ngIf="!isLoading && inventories.length === 0" class="text-center py-5 text-muted">
+    <h1 class="display-4 mb-3">🏢</h1>
+    <h5>Kho hàng hiện đang trống</h5>
+    <p>Chưa có dữ liệu tồn kho được ghi nhận từ Database.</p>
+  </div>
+</div>

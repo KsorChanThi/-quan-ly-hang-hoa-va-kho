@@ -1,0 +1,66 @@
+<div class="d-flex vh-100">
+  <!-- Sidebar -->
+  <aside class="sidebar border-end">
+    <div class="logo-area px-4 py-3 border-bottom d-flex align-items-center gap-2">
+      <div class="logo-icon bg-primary rounded" style="width: 24px; height: 24px;"></div>
+      <h5 class="m-0 fw-bold">Siêu Thị App</h5>
+    </div>
+
+    <nav class="p-3 d-flex flex-column gap-1">
+      <a routerLink="/admin/dashboard" routerLinkActive="bg-primary text-white"
+        class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
+        🏠 Tổng quan
+      </a>
+      <a routerLink="/admin/products" routerLinkActive="bg-primary text-white"
+        class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
+        📦 Quản lý sản phẩm
+      </a>
+      <a routerLink="/admin/categories" routerLinkActive="bg-primary text-white"
+        class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
+        📁 Quản lý danh mục
+      </a>
+      <a routerLink="/admin/import" routerLinkActive="bg-primary text-white"
+        class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
+        📥 Quản lý nhập kho
+      </a>
+      <a routerLink="/admin/export" routerLinkActive="bg-primary text-white"
+        class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
+        📤 Quản lý xuất kho
+      </a>
+      <a routerLink="/admin/suppliers" routerLinkActive="bg-primary text-white"
+        class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
+        🏢 Nhà cung cấp
+      </a>
+      <a routerLink="/admin/reports" routerLinkActive="bg-primary text-white"
+        class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
+        📊 Báo cáo
+      </a>
+      <a routerLink="/admin/settings" routerLinkActive="bg-primary text-white"
+        class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
+        ⚙️ Cài đặt
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main-content flex-grow-1 d-flex flex-column">
+    <!-- Topbar -->
+    <header class="topbar border-bottom px-4 py-2 d-flex justify-content-between align-items-center bg-white">
+      <div class="search-bar position-relative" style="width: 300px;">
+        <input type="text" class="form-control rounded-pill bg-light border-0 ps-4" placeholder="🔍 Search...">
+      </div>
+      <div class="user-profile d-flex align-items-center gap-3">
+        <button class="btn btn-light rounded-circle p-2">🔔</button>
+        <div class="d-flex align-items-center gap-2 border-start ps-3">
+          <img src="https://ui-avatars.com/api/?name=Admin&background=random" class="rounded-circle" width="36">
+          <span class="fw-semibold">Admin ▼</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Render Pages -->
+    <main class="p-4 flex-grow-1 overflow-auto">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

@@ -1,0 +1,60 @@
+<h4 class="fw-bold mb-4">Báo cáo & Thống kê</h4>
+
+<!-- Bộ lọc báo cáo -->
+<div class="card shadow-sm border-0 mb-4">
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label text-muted">Loại báo cáo</label>
+        <select class="form-select">
+          <option>Báo cáo tồn kho</option>
+          <option>Báo cáo nhập xuất</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label text-muted">Từ ngày</label>
+        <input type="date" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label text-muted">Đến ngày</label>
+        <input type="date" class="form-control">
+      </div>
+      <div class="col-md-2 d-flex align-items-end">
+        <button class="btn btn-primary w-100">Lọc dữ liệu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Khu vực hiển thị bảng kết quả -->
+<div class="card shadow-sm border-0">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Mã SP / Mã Phiếu</th>
+            <th>Tên / Chi tiết</th>
+            <th>Số lượng</th>
+            <th>Tổng tiền (VNĐ)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Trạng thái Đang tải -->
+          <tr *ngIf="isLoading">
+            <td colspan="4" class="text-center py-5">
+              <div class="spinner-border text-primary mb-2" role="status"></div>
+              <div class="text-muted">Đang trích xuất báo cáo...</div>
+            </td>
+          </tr>
+          <!-- Trạng thái Trống (Khi chưa lọc hoặc không có dữ liệu) -->
+          <tr *ngIf="!isLoading && reportData.length === 0">
+            <td colspan="4" class="text-center py-5 text-muted">
+              <i>📭 Vui lòng chọn bộ lọc và bấm "Lọc dữ liệu" để xem kết quả.</i>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

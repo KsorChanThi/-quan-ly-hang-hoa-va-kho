@@ -1,0 +1,44 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h3 class="fw-bold m-0">Quản lý danh mục</h3>
+  <button class="btn btn-primary" (click)="openModal()" [disabled]="isLoading">+ Thêm danh mục</button>
+</div>
+
+<div class="bg-white rounded-3 border p-4">
+  <!-- LOADING -->
+  <div *ngIf="isLoading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="mt-2 text-muted">Đang tải danh mục...</p>
+  </div>
+
+  <!-- EMPTY -->
+  <div *ngIf="!isLoading && categories.length === 0" class="text-center py-5">
+    <p class="text-muted mb-0">Chưa có dữ liệu danh mục chờ từ Database.</p>
+  </div>
+</div>
+
+<!-- Modal Overlay (Figma Style) -->
+<div class="modal-overlay" *ngIf="isModalOpen">
+  <div class="modal-content shadow-lg">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4 class="fw-bold m-0">Thêm danh mục mới</h4>
+      <button class="btn-close" (click)="closeModal()"></button>
+    </div>
+    
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Tên danh mục <span class="text-danger">*</span></label>
+      <!-- Style lỗi validation như Figma -->
+      <input type="text" class="form-control custom-input is-invalid" placeholder="Nhập tên...">
+      <div class="invalid-feedback">Tên danh mục không được để trống</div>
+    </div>
+    
+    <div class="mb-4">
+      <label class="form-label fw-semibold">Mô tả</label>
+      <textarea class="form-control custom-input" rows="4" placeholder="Nhập mô tả..."></textarea>
+    </div>
+    
+    <div class="d-flex justify-content-end gap-2">
+      <button class="btn btn-light border" (click)="closeModal()">Hủy</button>
+      <button class="btn btn-primary">Lưu</button>
+    </div>
+  </div>
+</div>

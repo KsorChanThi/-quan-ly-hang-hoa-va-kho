@@ -1,0 +1,36 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0">Lịch sử xuất kho</h4>
+  <button class="btn btn-info text-white">📤 Tạo phiếu xuất</button>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Mã phiếu</th>
+            <th>Ngày xuất</th>
+            <th>Lý do / Cửa hàng nhận</th>
+            <th>Số lượng SP</th>
+            <th>Trạng thái</th>
+            <th>Hành động</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="isLoading">
+            <td colspan="6" class="text-center py-5">
+              <div class="spinner-border text-info mb-2" role="status"></div>
+              <div class="text-muted">Đang tải lịch sử xuất kho...</div>
+            </td>
+          </tr>
+          <tr *ngIf="!isLoading && exportList.length === 0">
+            <td colspan="6" class="text-center py-5 text-muted">
+              <i>📭 Chưa có phiếu xuất kho nào.</i>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
