@@ -11,6 +11,7 @@ import { CommonModule } from '@angular/common';
 })
 export class LoginComponent {
   loginForm: FormGroup;
+  errorMessage: string | undefined;
 
   constructor(private fb: FormBuilder, private router: Router) {
     this.loginForm = this.fb.group({

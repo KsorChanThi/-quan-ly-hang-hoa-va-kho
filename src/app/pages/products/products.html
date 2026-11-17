@@ -8,13 +8,13 @@
   <select class="form-select w-auto" [disabled]="isLoading">
     <option>Danh mục: All</option>
   </select>
-  <button class="btn btn-primary ms-auto d-flex align-items-center gap-2" [disabled]="isLoading">
-    <span>+</span> Thêm sản phẩm
-  </button>
+  <!-- Nút cũ thêm 2 thuộc tính data-bs... -->
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addProductModal">+ Thêm sản phẩm</button>
 </div>
 
 <!-- Warning Banner -->
-<div class="alert alert-warning border-0 d-flex align-items-center py-2 px-3 mb-4 rounded-3" style="background-color: #ffedd5; color: #9a3412;">
+<div class="alert alert-warning border-0 d-flex align-items-center py-2 px-3 mb-4 rounded-3"
+  style="background-color: #ffedd5; color: #9a3412;">
   <span class="me-2">⚠️</span> <strong>Tồn kho thấp:</strong> Vui lòng kiểm tra các mặt hàng sắp hết.
 </div>
 
@@ -28,10 +28,9 @@
         <th>Tên sản phẩm</th>
         <th>Giá bán (VNĐ)</th>
         <th>Trạng thái</th>
-        <th>Hành động</th>
       </tr>
     </thead>
-    
+
     <!-- Dữ liệu sẽ render ở đây -->
     <tbody *ngIf="!isLoading && products.length > 0">
       <!-- <tr>...</tr> -->
@@ -50,4 +49,53 @@
   <img src="https://cdn-icons-png.flaticon.com/512/7486/7486754.png" width="100" class="mb-3 opacity-50">
   <h5 class="fw-bold text-muted">Chưa có sản phẩm nào</h5>
   <p class="text-muted">Dữ liệu hiện đang trống. Hãy thêm sản phẩm mới để bắt đầu.</p>
+</div>
+
+<!-- Modal Thêm Sản Phẩm -->
+<div class="modal fade" id="addProductModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Thêm sản phẩm mới</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row">
+          <!-- Hàng 1: Hình ảnh -->
+          <div class="col-12 mb-3">
+            <label class="form-label fw-bold">Hình ảnh sản phẩm</label>
+            <input type="file" class="form-control" accept="image/*" (change)="onFileSelected($event)">
+          </div>
+
+          <!-- Hàng 2: Mã và Tên -->
+          <div class="col-md-4 mb-3">
+            <label class="form-label fw-bold">Mã SP</label>
+            <input type="text" class="form-control" [(ngModel)]="newProduct.code" placeholder="VD: SP001">
+          </div>
+          <div class="col-md-8 mb-3">
+            <label class="form-label fw-bold">Tên sản phẩm</label>
+            <input type="text" class="form-control" [(ngModel)]="newProduct.name" placeholder="Nhập tên SP...">
+          </div>
+
+          <!-- Hàng 3: Giá và Trạng thái -->
+          <div class="col-md-6 mb-3">
+            <label class="form-label fw-bold">Giá bán (VNĐ)</label>
+            <input type="number" class="form-control" [(ngModel)]="newProduct.price" min="0">
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label fw-bold">Trạng thái</label>
+            <select class="form-select" [(ngModel)]="newProduct.status">
+              <option value="Đang kinh doanh">Đang kinh doanh</option>
+              <option value="Ngừng kinh doanh">Ngừng kinh doanh</option>
+              <option value="Hết hàng">Hết hàng</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="button" class="btn btn-primary" (click)="saveProduct()">Lưu sản phẩm</button>
+      </div>
+    </div>
+  </div>
 </div>

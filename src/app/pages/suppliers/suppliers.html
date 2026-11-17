@@ -1,6 +1,6 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
   <h4 class="fw-bold mb-0">Nhà cung cấp</h4>
-  <button class="btn btn-primary">+ Thêm nhà cung cấp</button>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSupplierModal">+ Thêm nhà cung cấp</button>
 </div>
 
 <div class="card shadow-sm border-0">
@@ -14,7 +14,6 @@
             <th>Số điện thoại</th>
             <th>Email</th>
             <th>Trạng thái</th>
-            <th>Hành động</th>
           </tr>
         </thead>
         <tbody>
@@ -31,6 +30,48 @@
           </tr>
         </tbody>
       </table>
+    </div>
+  </div>
+</div>
+<!-- Modal Thêm Nhà Cung Cấp -->
+<div class="modal fade" id="addSupplierModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Thêm nhà cung cấp mới</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label fw-bold">Mã NCC</label>
+            <input type="text" class="form-control" [(ngModel)]="newSupplier.code" placeholder="VD: NCC001">
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label fw-bold">Tên nhà cung cấp</label>
+            <input type="text" class="form-control" [(ngModel)]="newSupplier.name">
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label fw-bold">Số điện thoại</label>
+            <input type="text" class="form-control" [(ngModel)]="newSupplier.phone">
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label fw-bold">Email</label>
+            <input type="email" class="form-control" [(ngModel)]="newSupplier.email">
+          </div>
+          <div class="col-md-12 mb-3">
+            <label class="form-label fw-bold">Trạng thái</label>
+            <select class="form-select" [(ngModel)]="newSupplier.status">
+              <option value="Đang hợp tác">Đang hợp tác</option>
+              <option value="Ngừng hợp tác">Ngừng hợp tác</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="button" class="btn btn-primary" (click)="saveSupplier()">Lưu thông tin</button>
+      </div>
     </div>
   </div>
 </div>
