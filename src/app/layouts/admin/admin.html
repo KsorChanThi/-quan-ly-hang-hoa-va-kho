@@ -1,6 +1,6 @@
 <div class="d-flex vh-100">
   <!-- Sidebar -->
-  <aside class="sidebar border-end">
+  <aside class="sidebar border-end bg-white">
     <div class="logo-area px-4 py-3 border-bottom d-flex align-items-center gap-2">
       <div class="logo-icon bg-primary rounded" style="width: 24px; height: 24px;"></div>
       <h5 class="m-0 fw-bold">Siêu Thị App</h5>
@@ -49,17 +49,68 @@
       <div class="search-bar position-relative" style="width: 300px;">
         <input type="text" class="form-control rounded-pill bg-light border-0 ps-4" placeholder="🔍 Search...">
       </div>
+      
+      <!-- KHU VỰC ĐÃ FIX: CHUÔNG THÔNG BÁO VÀ MENU ADMIN -->
       <div class="user-profile d-flex align-items-center gap-3">
-        <button class="btn btn-light rounded-circle p-2">🔔</button>
-        <div class="d-flex align-items-center gap-2 border-start ps-3">
-          <img src="https://ui-avatars.com/api/?name=Admin&background=random" class="rounded-circle" width="36">
-          <span class="fw-semibold">Admin ▼</span>
+        
+        <!-- 1. Dropdown Thông báo -->
+        <div class="dropdown position-relative">
+          <button class="btn btn-light rounded-circle p-2 position-relative border-0" (click)="toggleNotifMenu()">
+            🔔
+            <!-- Chấm đỏ hiện khi có thông báo mới -->
+            <span *ngIf="(notificationService.unreadCount$ | async)! > 0" 
+                  class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" 
+                  style="width: 12px; height: 12px;">
+              <span class="visually-hidden">New alerts</span>
+            </span>
+          </button>
+
+          <!-- Khung danh sách thông báo -->
+          <ul class="dropdown-menu dropdown-menu-end shadow-sm" 
+              [class.show]="showNotifMenu" 
+              style="width: 320px; max-height: 400px; overflow-y: auto; right: 0; left: auto; margin-top: 15px;">
+            <li><h6 class="dropdown-header fw-bold text-dark fs-6">Thông báo mới</h6></li>
+            
+            <li *ngFor="let notif of notificationService.notifications$ | async">
+              <a class="dropdown-item text-wrap py-2 border-bottom" href="javascript:void(0)">
+                <small class="text-primary fw-semibold d-block mb-1">{{ notif.time | date:'dd/MM/yyyy HH:mm' }}</small>
+                {{ notif.message }}
+              </a>
+            </li>
+            
+            <li *ngIf="(notificationService.notifications$ | async)?.length === 0">
+              <span class="dropdown-item text-muted text-center py-3">Không có thông báo nào.</span>
+            </li>
+          </ul>
         </div>
+
+        <!-- 2. Dropdown Admin Profile -->
+        <div class="dropdown position-relative border-start ps-3">
+          <div class="d-flex align-items-center gap-2" (click)="toggleAdminMenu()" style="cursor: pointer;">
+            <img src="https://ui-avatars.com/api/?name=Admin&background=random" class="rounded-circle" width="36">
+            <span class="fw-semibold">Admin ▼</span>
+          </div>
+
+          <!-- Khung menu Admin -->
+          <ul class="dropdown-menu dropdown-menu-end shadow-sm" 
+              [class.show]="showAdminMenu" 
+              style="right: 0; left: auto; margin-top: 15px; min-width: 200px;">
+            <li><a class="dropdown-item py-2" href="javascript:void(0)">👤 Hồ sơ cá nhân</a></li>
+            <li><a class="dropdown-item py-2" href="javascript:void(0)">⚙️ Cài đặt</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <button class="dropdown-item text-danger fw-bold py-2" (click)="logout()">
+                🚪 Đăng xuất
+              </button>
+            </li>
+          </ul>
+        </div>
+
       </div>
     </header>
 
     <!-- Render Pages -->
-    <main class="p-4 flex-grow-1 overflow-auto">
+    <main class="p-4 flex-grow-1 overflow-auto bg-light">
       <router-outlet></router-outlet>
     </main>
   </div>
