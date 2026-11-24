@@ -1,0 +1,126 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0">{{ hienThi().tieuDe }}</h4>
+  @if (coQuyenGhi()) {
+    <button class="btn btn-primary" [disabled]="dangTai()" (click)="Mo('them')">Thêm {{ hienThi().ten }}</button>
+  }
+</div>
+
+<form class="row g-2 mb-3" (ngSubmit)="Tai(1)">
+  <div class="col-md">
+    <input class="form-control" name="timKiem" [(ngModel)]="boLoc.timKiem" maxlength="250"
+      aria-label="Từ khóa tìm kiếm" [placeholder]="loai() === 'suppliers' ? 'Tìm theo mã, tên hoặc thông tin liên hệ' : 'Tìm theo mã hoặc tên'">
+  </div>
+  <div class="col-md-auto">
+    <select class="form-select" name="trangThaiLoc" aria-label="Lọc trạng thái" [ngModel]="boLoc.trangThai"
+      (ngModelChange)="boLoc.trangThai = $event; Tai(1)">
+      <option value="">Tất cả trạng thái</option>
+      <option value="true">{{ NhanTrangThai(true) }}</option>
+      <option value="false">{{ NhanTrangThai(false) }}</option>
+    </select>
+  </div>
+  <div class="col-md-auto"><button type="submit" class="btn btn-outline-primary">Tìm kiếm</button></div>
+</form>
+
+@if (thongBao()) { <p class="alert alert-success" role="status">{{ thongBao() }}</p> }
+@if (dangTai()) {
+  <p role="status">Đang tải danh sách…</p>
+} @else if (loiTai()) {
+  <p class="alert alert-danger" role="alert">{{ loiTai() }}
+    <button class="btn btn-link" (click)="Tai()">Thử lại</button>
+  </p>
+} @else if (ketQua(); as ds) {
+  <div class="card table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th scope="col">Mã</th><th scope="col">Tên</th>
+        @if (loai() === 'suppliers') { <th scope="col">Liên hệ</th> }
+        <th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+      <tbody>
+        @for (muc of ds.duLieu; track muc.id) {
+          <tr>
+            <td>{{ muc.ma }}</td><td>{{ muc.ten }}</td>
+            @if (loai() === 'suppliers') { <td>{{ muc.soDienThoai || muc.email || '—' }}</td> }
+            <td>{{ NhanTrangThai(muc.trangThai) }}</td>
+            <td>
+              <div class="d-flex flex-wrap gap-1">
+                <button class="btn btn-sm btn-outline-secondary" (click)="Mo('xem', muc)">Chi tiết</button>
+                @if (coQuyenGhi()) {
+                  <button class="btn btn-sm btn-outline-primary" (click)="Mo('sua', muc)">Cập nhật</button>
+                  <button class="btn btn-sm btn-outline-warning" (click)="Mo('trangThai', muc)">{{ NhanDoiTrangThai(muc) }}</button>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td [attr.colspan]="loai() === 'suppliers' ? 5 : 4" class="text-center py-4">Không có {{ hienThi().ten }} phù hợp.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <nav class="d-flex gap-2 justify-content-end align-items-center mt-3" aria-label="Phân trang">
+    <button class="btn btn-sm btn-outline-secondary" (click)="Tai(ds.trang - 1)" [disabled]="ds.trang === 1">Trước</button>
+    <span>Trang {{ ds.trang }} · {{ ds.tongKetQua }} kết quả</span>
+    <button class="btn btn-sm btn-outline-secondary" (click)="Tai(ds.trang + 1)"
+      [disabled]="ds.trang * ds.kichThuoc >= ds.tongKetQua">Sau</button>
+  </nav>
+}
+
+<dialog #hopThoai class="rounded border-0 shadow p-4" style="width: min(36rem, 95vw)"
+  aria-labelledby="tieu-de-danh-ba" (cancel)="$event.preventDefault()">
+  <h5 id="tieu-de-danh-ba" class="fw-bold">
+    @switch (thaoTac) {
+      @case ('them') { Thêm {{ hienThi().ten }} }
+      @case ('sua') { Cập nhật {{ hienThi().ten }} }
+      @case ('xem') { Chi tiết {{ hienThi().ten }} }
+      @case ('trangThai') { @if (dangChon; as muc) { {{ NhanDoiTrangThai(muc) }} } }
+    }
+  </h5>
+  @if (loiHopThoai()) { <p class="alert alert-danger" role="alert">{{ loiHopThoai() }}</p> }
+  @if (dangXuLy()) { <p role="status">Đang xử lý…</p> }
+  <form ngNativeValidate (ngSubmit)="Luu()">
+    @if (thaoTac === 'them' || thaoTac === 'sua') {
+      <label class="form-label d-block">Mã
+        <input class="form-control" name="ma" [(ngModel)]="form.ma" [readOnly]="thaoTac === 'sua'" required [maxlength]="hienThi().ma">
+      </label>
+      <label class="form-label d-block">Tên
+        <input class="form-control" name="ten" [(ngModel)]="form.ten" required [maxlength]="hienThi().daiTen">
+      </label>
+      @for (truong of truongThem(); track truong.khoa) {
+        <label class="form-label d-block">{{ truong.nhan }}
+          @if (truong.khoa === 'moTa') {
+            <textarea class="form-control" [name]="truong.khoa" [(ngModel)]="form[truong.khoa]" [maxlength]="truong.dai"></textarea>
+          } @else {
+            <input class="form-control" [name]="truong.khoa" [type]="truong.kieu ?? 'text'"
+              [(ngModel)]="form[truong.khoa]" [maxlength]="truong.dai">
+          }
+        </label>
+      }
+    }
+    @if (dangChon; as muc) {
+      @if (thaoTac === 'xem') {
+        <dl>
+          <dt>Mã</dt><dd>{{ muc.ma }}</dd>
+          <dt>Tên</dt><dd>{{ muc.ten }}</dd>
+          @for (truong of truongThem(); track truong.khoa) {
+            <dt>{{ truong.nhan }}</dt><dd>{{ muc[truong.khoa] || '—' }}</dd>
+          }
+          <dt>Trạng thái</dt><dd>{{ NhanTrangThai(muc.trangThai) }}</dd>
+          <dt>Ngày tạo</dt><dd>{{ muc.ngayTao | date:'dd/MM/yyyy HH:mm' }}</dd>
+          <dt>Ngày cập nhật</dt><dd>{{ (muc.ngayCapNhat | date:'dd/MM/yyyy HH:mm') || '—' }}</dd>
+        </dl>
+      } @else if (thaoTac === 'trangThai') {
+        <p>Xác nhận chuyển <strong>{{ muc.ma }} · {{ muc.ten }}</strong> sang trạng thái
+          <strong>{{ NhanTrangThai(!muc.trangThai) }}</strong>.</p>
+      }
+    }
+    <div class="d-flex gap-2 justify-content-end mt-3">
+      <button type="button" class="btn btn-outline-secondary" (click)="Dong()" [disabled]="dangXuLy()">
+        {{ thaoTac === 'xem' ? 'Đóng' : 'Hủy' }}
+      </button>
+      @if (thaoTac !== 'xem') {
+        <button class="btn btn-primary" type="submit" [disabled]="dangXuLy()">
+          {{ thaoTac === 'trangThai' ? 'Xác nhận' : 'Lưu' }}
+        </button>
+      }
+    </div>
+  </form>
+</dialog>

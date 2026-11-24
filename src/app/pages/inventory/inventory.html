@@ -1,48 +1,151 @@
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <h2 class="h4 m-0 fw-bold">Kiểm soát Tồn kho</h2>
-  <div class="d-flex gap-2">
-    <button class="btn btn-success" [disabled]="isLoading">📥 Tạo Phiếu Nhập</button>
-    <button class="btn btn-warning" [disabled]="isLoading">📤 Tạo Phiếu Xuất</button>
-  </div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h4 class="fw-bold mb-0">
+    @switch (manHinh) {
+      @case ('canhBao') { Cảnh báo tồn kho }
+      @case ('lichSu') { Lịch sử biến động kho }
+      @case ('chiTiet') { Chi tiết tồn kho }
+      @default { Quản lý tồn kho }
+    }
+  </h4>
+  <button class="btn btn-outline-primary" (click)="LamMoi()">Làm mới</button>
 </div>
+<nav class="nav nav-pills mb-3 gap-2" aria-label="Màn hình tồn kho">
+  <a class="nav-link" [class.active]="manHinh === 'ton'" routerLink="/admin/inventory">Tồn kho</a>
+  <a class="nav-link" [class.active]="manHinh === 'canhBao'" routerLink="/admin/inventory/alerts">Cảnh báo</a>
+  <a class="nav-link" [class.active]="manHinh === 'lichSu'" routerLink="/admin/inventory/history">Lịch sử biến động</a>
+</nav>
 
-<div class="card shadow-sm border-0">
-  <table class="table table-hover align-middle m-0">
-    <thead class="table-dark">
-      <tr>
-        <th>Mã SP</th>
-        <th>Tên sản phẩm</th>
-        <th>Tồn kho thực tế</th>
-        <th>Định mức an toàn (Min)</th>
-        <th>Tình trạng cảnh báo</th>
-      </tr>
-    </thead>
-    
-    <!-- CÓ DỮ LIỆU -->
-    <tbody *ngIf="!isLoading && inventories.length > 0">
-      <tr *ngFor="let item of inventories" [class.table-danger]="item.stock <= item.minStock">
-        <td class="fw-semibold">{{ item.sku }}</td>
-        <td>{{ item.name }}</td>
-        <td class="fs-5 fw-bold">{{ item.stock }}</td>
-        <td>{{ item.minStock }}</td>
-        <td>
-          <span *ngIf="item.stock <= item.minStock" class="text-danger fw-bold">🚨 Cần nhập hàng</span>
-          <span *ngIf="item.stock > item.minStock" class="text-success">✅ An toàn</span>
-        </td>
-      </tr>
+@if (!laLichSu) {
+  <p class="text-secondary mb-2">Thống kê trên toàn bộ sản phẩm đang kinh doanh.</p>
+  @if (dangTaiThongKe()) { <p role="status">Đang tải thống kê…</p> }
+  @if (loiThongKe()) { <p class="alert alert-warning" role="alert">{{ loiThongKe() }}</p> }
+  @if (thongKe(); as tk) {
+    <div class="row g-2 mb-3">
+      @if (manHinh === 'canhBao') {
+        <div class="col"><div class="card card-body">Tổng cảnh báo <strong>{{ tk.tongCanhBao }}</strong></div></div>
+      } @else {
+        <div class="col"><div class="card card-body">Đang kinh doanh <strong>{{ tk.dangKinhDoanh }}</strong></div></div>
+        <div class="col"><div class="card card-body">Đủ hàng <strong>{{ tk.duHang }}</strong></div></div>
+      }
+      <div class="col"><div class="card card-body">Tồn thấp <strong>{{ tk.tonThap }}</strong></div></div>
+      <div class="col"><div class="card card-body">Hết hàng <strong>{{ tk.hetHang }}</strong></div></div>
+    </div>
+    @if (manHinh === 'ton' && tk.tongBatThuong) {
+      <p class="alert alert-warning" role="alert">{{ tk.tongBatThuong }} sản phẩm có dữ liệu tồn bất thường.
+        Trong đó {{ tk.batThuongDangKinhDoanh }} sản phẩm đang kinh doanh.</p>
+    }
+  }
+  <form class="row g-2 mb-3" (ngSubmit)="TaiTrang()">
+    <div class="col-md"><input class="form-control" name="timKiem" [(ngModel)]="locTon.timKiem" maxlength="250"
+      aria-label="Tìm sản phẩm" placeholder="Mã hoặc tên sản phẩm"></div>
+    <div class="col-md-auto"><select class="form-select" name="danhMuc" [(ngModel)]="locTon.idDanhMuc" aria-label="Danh mục">
+      <option [ngValue]="null">Mọi danh mục</option>
+      @for (dm of danhMuc(); track dm.id) { <option [ngValue]="dm.id">{{ dm.ten }}</option> }
+    </select></div>
+    @if (manHinh === 'ton') {
+      <div class="col-md-auto"><select class="form-select" name="kinhDoanh" [(ngModel)]="locTon.trangThai" aria-label="Trạng thái kinh doanh">
+        <option [ngValue]="null">Mọi trạng thái kinh doanh</option>
+        @for (tt of loaiKinhDoanh; track tt) { <option [ngValue]="tt">{{ nhanSanPham[tt] }}</option> }
+      </select></div>
+    }
+    <div class="col-md-auto"><select class="form-select" name="tinhTrang" [(ngModel)]="locTon.tinhTrang" aria-label="Tình trạng tồn">
+      <option [ngValue]="null">Mọi tình trạng tồn</option>
+      @for (tt of manHinh === 'canhBao' ? loaiCanhBao : loaiTon; track tt) { <option [ngValue]="tt">{{ nhanTon[tt] }}</option> }
+    </select></div>
+    <div class="col-md-auto"><button class="btn btn-outline-primary" type="submit">Tìm kiếm</button></div>
+  </form>
+  @if (loiDanhMuc()) {
+    <p class="alert alert-warning" role="alert">{{ loiDanhMuc() }}
+      <button class="btn btn-link" (click)="TaiDanhMuc()">Tải lại danh mục</button></p>
+  }
+} @else {
+  @if (manHinh === 'chiTiet') {
+    @if (dangTaiChiTiet()) { <p role="status">Đang tải chi tiết tồn kho…</p> }
+    @if (loiChiTiet()) { <p class="alert alert-danger" role="alert">{{ loiChiTiet() }}</p> }
+    @if (chiTiet(); as sp) {
+      <div class="card card-body mb-3">
+        <h5>{{ sp.ma }} · {{ sp.ten }}</h5>
+        <p>{{ sp.tenDanhMuc }} · {{ sp.donViTinh }} · {{ nhanSanPham[sp.trangThai] }}</p>
+        <p>Tồn hiện tại <strong>{{ sp.soLuongTonKho ?? 'Không xác định' }}</strong> · Ngưỡng tối thiểu {{ sp.tonKhoToiThieu }}</p>
+        <p><span class="badge" [class]="mau[sp.tinhTrang]">{{ nhanTon[sp.tinhTrang] }}</span>
+          @if (sp.loiDuLieu !== null) { {{ nhanLoi[sp.loiDuLieu] }} }
+          @else if (sp.thuocPhamViCanhBao && sp.tinhTrang < 2) { · Đang có cảnh báo }
+        </p>
+        <p class="mb-0">Cập nhật tồn (UTC) · {{ (GioUtc(sp.ngayCapNhat) | date:'dd/MM/yyyy HH:mm':'UTC') || '—' }}</p>
+      </div>
+      <h5>Lịch sử biến động của sản phẩm</h5>
+    }
+  }
+  <form class="row g-2 mb-3" (ngSubmit)="TaiTrang()">
+    @if (manHinh === 'lichSu') {
+      <div class="col-md"><input class="form-control" name="timKiem" [(ngModel)]="locLichSu.timKiem" maxlength="250" aria-label="Tìm sản phẩm" placeholder="Mã hoặc tên sản phẩm"></div>
+      <div class="col-md-auto"><input class="form-control" type="number" name="sanPhamId" min="1" step="1" [(ngModel)]="locLichSu.sanPhamId" aria-label="ID sản phẩm" placeholder="ID sản phẩm"></div>
+    }
+    <div class="col-md"><input class="form-control" name="maChungTu" [(ngModel)]="locLichSu.maChungTu" maxlength="50" aria-label="Mã chứng từ" placeholder="Mã chứng từ"></div>
+    <div class="col-md-auto"><select class="form-select" name="loaiBienDong" [(ngModel)]="locLichSu.loaiBienDong" aria-label="Loại biến động">
+      <option [ngValue]="null">Mọi biến động</option><option [ngValue]="0">Nhập kho</option>
+      <option [ngValue]="1">Xuất kho</option><option [ngValue]="2">Điều chỉnh</option>
+    </select></div>
+    <div class="col-md-auto"><input class="form-control" type="number" min="1" step="1" name="nguoi" [(ngModel)]="locLichSu.nguoiThucHienId" aria-label="ID người thực hiện" placeholder="ID người thực hiện"></div>
+    <div class="col-md-auto"><input class="form-control" type="date" name="tuNgay" [(ngModel)]="locLichSu.tuNgay" aria-label="Từ ngày UTC"></div>
+    <div class="col-md-auto"><input class="form-control" type="date" name="denNgay" [(ngModel)]="locLichSu.denNgay" aria-label="Đến ngày UTC"></div>
+    <div class="col-md-auto"><button class="btn btn-outline-primary" type="submit">Tìm kiếm</button></div>
+  </form>
+}
+
+@if (dangTai()) {
+  <p role="status">Đang tải dữ liệu kho…</p>
+} @else if (loi()) {
+  <p class="alert alert-danger" role="alert">{{ loi() }} <button class="btn btn-link" (click)="LamMoi()">Thử lại</button></p>
+} @else if (laLichSu) {
+  @if (dsLichSu(); as ds) {
+    <div class="card table-responsive"><table class="table table-hover align-middle mb-0">
+      <thead class="table-light"><tr><th>Thời điểm (UTC)</th><th>Sản phẩm</th><th>Loại biến động</th><th>Chứng từ</th>
+        <th>Tồn trước</th><th>Thay đổi</th><th>Tồn sau</th><th>Đơn vị tính</th><th>Người thực hiện</th><th>Ghi chú</th></tr></thead>
+      <tbody>
+        @for (dong of ds.duLieu; track dong.id) {
+          <tr>
+            <td>{{ GioUtc(dong.thoiGian) | date:'dd/MM/yyyy HH:mm':'UTC' }}</td>
+            <td>{{ dong.maSanPham }} · {{ dong.tenSanPham }}</td><td>{{ NhanBienDong(dong) }}</td>
+            <td>@if (dong.chungTu; as ct) {
+              <a [routerLink]="ct.loai === 0 ? '/admin/import' : '/admin/export'" [queryParams]="{ phieuId: ct.id }">{{ ct.ma }}</a>
+            } @else { — }</td>
+            <td>{{ dong.tonTruoc }}</td><td>{{ dong.soLuongThayDoi > 0 ? '+' : '' }}{{ dong.soLuongThayDoi }}</td>
+            <td>{{ dong.tonSau }}</td><td>{{ dong.donViTinh }}</td>
+            <td>{{ dong.nguoiThucHien }} ({{ dong.nguoiThucHienId }})</td><td>{{ dong.ghiChu || '—' }}</td>
+          </tr>
+        } @empty { <tr><td colspan="10" class="text-center py-4">Không có biến động phù hợp.</td></tr> }
+      </tbody>
+    </table></div>
+    <ng-container *ngTemplateOutlet="phanTrang; context: { $implicit: ds }"></ng-container>
+  }
+} @else if (dsTon(); as ds) {
+  <div class="card table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr><th>Mã</th><th>Tên sản phẩm</th><th>Danh mục</th><th>Đơn vị tính</th>
+      <th>Tồn hiện tại</th><th>Ngưỡng tối thiểu</th><th>Tình trạng tồn</th><th>Trạng thái kinh doanh</th><th>Thao tác</th></tr></thead>
+    <tbody>
+      @for (sp of ds.duLieu; track sp.id) {
+        <tr>
+          <td>{{ sp.ma }}</td><td>{{ sp.ten }}</td><td>{{ sp.tenDanhMuc }}</td><td>{{ sp.donViTinh }}</td>
+          <td>{{ sp.soLuongTonKho ?? 'Không xác định' }}</td><td>{{ sp.tonKhoToiThieu }}</td>
+          <td><span class="badge" [class]="mau[sp.tinhTrang]">{{ nhanTon[sp.tinhTrang] }}</span>
+            @if (sp.loiDuLieu !== null) { <small class="d-block">{{ nhanLoi[sp.loiDuLieu] }}</small> }
+          </td>
+          <td>{{ nhanSanPham[sp.trangThai] }}</td>
+          <td><a class="btn btn-sm btn-outline-secondary" [routerLink]="['/admin/inventory', sp.id]">Chi tiết và lịch sử</a></td>
+        </tr>
+      } @empty {
+        <tr><td colspan="9" class="text-center py-4">{{ manHinh === 'canhBao' ? 'Không có cảnh báo phù hợp.' : 'Không có sản phẩm phù hợp.' }}</td></tr>
+      }
     </tbody>
-  </table>
+  </table></div>
+  <ng-container *ngTemplateOutlet="phanTrang; context: { $implicit: ds }"></ng-container>
+}
 
-  <!-- LOADING -->
-  <div *ngIf="isLoading" class="text-center py-5">
-    <div class="spinner-grow text-warning" role="status"></div>
-    <p class="mt-2 text-muted">Đang tải dữ liệu tồn kho...</p>
-  </div>
-
-  <!-- TRỐNG (EMPTY) -->
-  <div *ngIf="!isLoading && inventories.length === 0" class="text-center py-5 text-muted">
-    <h1 class="display-4 mb-3">🏢</h1>
-    <h5>Kho hàng hiện đang trống</h5>
-    <p>Chưa có dữ liệu tồn kho được ghi nhận từ Database.</p>
-  </div>
-</div>
+<ng-template #phanTrang let-ds>
+  <nav class="d-flex gap-2 justify-content-end align-items-center mt-3" aria-label="Phân trang tồn kho">
+    <button class="btn btn-sm btn-outline-secondary" (click)="TaiTrang(ds.trang - 1)" [disabled]="ds.trang === 1">Trước</button>
+    <span>Trang {{ ds.trang }} · {{ ds.tongKetQua }} kết quả</span>
+    <button class="btn btn-sm btn-outline-secondary" (click)="TaiTrang(ds.trang + 1)" [disabled]="ds.trang * ds.kichThuoc >= ds.tongKetQua">Sau</button>
+  </nav>
+</ng-template>

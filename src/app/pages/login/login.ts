@@ -1,62 +1,67 @@
-import { Component } from '@angular/core';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http'; // Import thêm HttpClient
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
+import { Auth } from '../../core/services/auth';
 
 @Component({
   selector: 'app-login',
   standalone: true,
   imports: [ReactiveFormsModule, CommonModule],
-  templateUrl: './login.html'
+  templateUrl: './login.html',
 })
 export class LoginComponent {
-  loginForm: FormGroup;
-  errorMessage: string | undefined;
-  isLoading: boolean = false; // Trạng thái loading để khóa nút bấm khi đang gọi API
+  private readonly _auth = inject(Auth);
+  private readonly _router = inject(Router);
+  private readonly _changeDetector = inject(ChangeDetectorRef);
 
-  constructor(
-    private fb: FormBuilder, 
-    private router: Router,
-    private http: HttpClient // Tiêm HttpClient
-  ) {
-    this.loginForm = this.fb.group({
-      username: ['', Validators.required],
-      password: ['', [Validators.required, Validators.minLength(6)]]
-    });
-  }
+  readonly loginForm = inject(FormBuilder).nonNullable.group({
+    username: ['', Validators.required],
+    password: ['', Validators.required],
+  });
+  errorMessage?: string;
+  isLoading = false;
 
-  onSubmit() {
-    if (this.loginForm.invalid) {
-      return; // Dừng lại nếu form chưa hợp lệ
+  onSubmit(): void {
+    if (this.loginForm.invalid || this.isLoading) {
+      return;
     }
 
+    const { username, password } = this.loginForm.getRawValue();
     this.isLoading = true;
     this.errorMessage = undefined;
-    const loginData = this.loginForm.value;
+    this._auth.DangNhap({ tenDangNhap: username, matKhau: password }).pipe(
+      finalize(() => {
+        this.isLoading = false;
+        this._changeDetector.markForCheck();
+      }),
+    ).subscribe({
+      next: phien => void this._router.navigate([phien.batBuocDoiMatKhau ? '/doi-mat-khau' : '/admin/dashboard']),
+      error: (loi: unknown) => {
+        if (!(loi instanceof HttpErrorResponse)) {
+          this.errorMessage = 'Không thể lưu phiên đăng nhập.';
+          return;
+        }
 
-    // Gọi API thật sang Controller Auth của .NET
-    this.http.post<any>('http://localhost:5000/api/auth/login', loginData).subscribe({
-      next: (res) => {
-        // Nếu Backend .NET tạo ra JWT, lưu nó vào LocalStorage để dùng cho các request sau
-        if (res.token) {
-          localStorage.setItem('jwt_token', res.token);
+        switch (loi.status) {
+          case 400:
+            this.errorMessage = 'Dữ liệu đăng nhập không hợp lệ.';
+            break;
+          case 401:
+            this.errorMessage = 'Sai tên đăng nhập hoặc mật khẩu.';
+            break;
+          case 403:
+            this.errorMessage = loi.error?.code === 'ACCOUNT_LOCKED' ? 'Tài khoản đã bị khóa.' : 'Bạn không có quyền đăng nhập.';
+            break;
+          case 0:
+            this.errorMessage = 'Không kết nối được với máy chủ.';
+            break;
+          default:
+            this.errorMessage = 'Đăng nhập thất bại. Vui lòng thử lại.';
         }
-        
-        this.isLoading = false;
-        this.router.navigate(['/admin/dashboard']); // Chuyển trang khi thành công
       },
-      error: (err) => {
-        this.isLoading = false;
-        console.error('Lỗi đăng nhập:', err);
-        
-        // Bắt chính xác lỗi HTTP 401 Unauthorized từ .NET trả về
-        if (err.status === 401) {
-          this.errorMessage = 'Sai tên đăng nhập hoặc mật khẩu!';
-        } else {
-          this.errorMessage = 'Lỗi kết nối đến máy chủ!';
-        }
-      }
     });
   }
 }

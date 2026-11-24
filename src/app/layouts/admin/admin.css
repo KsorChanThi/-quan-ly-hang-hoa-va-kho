@@ -1,0 +1,90 @@
+:host { display: block; }
+
+.admin-shell {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100dvh;
+  overflow-y: auto;
+}
+
+.logo-icon { flex: 0 0 1.5rem; height: 1.5rem; }
+.logo-title { white-space: nowrap; }
+
+.main-content,
+.admin-page,
+.search-bar,
+.user-profile,
+.profile-toggle,
+.profile-text {
+  min-width: 0;
+}
+
+.main-content { display: flex; flex-direction: column; }
+.admin-page { flex: 1; padding: clamp(.75rem, 2vw, 1.5rem); }
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  display: grid;
+  grid-template-columns: minmax(0, 18.75rem) minmax(0, 1fr);
+  align-items: center;
+  gap: .5rem 1rem;
+  padding-inline: clamp(.75rem, 2vw, 1.5rem);
+}
+
+.user-profile { justify-self: end; }
+.profile-dropdown { min-width: 0; }
+.profile-toggle { max-width: 100%; }
+.profile-text { overflow-wrap: anywhere; }
+
+.topbar .dropdown { position: static; }
+.topbar .dropdown-menu {
+  inset: calc(100% + .25rem) .75rem auto auto;
+  max-width: calc(100% - 1.5rem);
+  margin: 0;
+}
+.notification-menu {
+  width: 20rem;
+  max-height: min(25rem, 60dvh);
+  overflow: auto;
+}
+
+.sidebar-toggle,
+.sidebar-close,
+.sidebar-backdrop { display: none; }
+
+@media (max-width: 991.98px) {
+  .admin-shell { grid-template-columns: minmax(0, 1fr); }
+  .sidebar {
+    display: none;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(16rem, calc(100vw - 2.5rem));
+    z-index: 1045;
+  }
+  .sidebar.is-open { display: block; }
+  .sidebar-toggle, .sidebar-close { display: inline-grid; place-items: center; }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    z-index: 1040;
+    inset: 0;
+    background: rgb(0 0 0 / 35%);
+  }
+  .topbar { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+@media (max-width: 575.98px) {
+  .topbar { grid-template-columns: auto minmax(0, 1fr); }
+  .search-bar { grid-area: 2 / 1 / 3 / -1; }
+  .user-profile { grid-area: 1 / 2; }
+  .logo-area { padding-inline: 1rem !important; }
+}

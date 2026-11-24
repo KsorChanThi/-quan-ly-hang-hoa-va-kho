@@ -1,87 +1,190 @@
-<!-- Phần Header & Bảng danh sách -->
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex justify-content-between align-items-center mb-3">
   <h4 class="fw-bold mb-0">Lịch sử nhập kho</h4>
-  <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addImportModal">📥 Tạo phiếu nhập</button>
+  <button class="btn btn-success" (click)="Mo('them')">Tạo phiếu nhập</button>
 </div>
 
-<div class="card shadow-sm border-0">
-  <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>Mã phiếu</th>
-            <th>Ngày nhập</th>
-            <th>Nhà cung cấp</th>
-            <th>Tổng tiền (VNĐ)</th>
-            <th>Trạng thái</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngIf="isLoading">
-            <td colspan="6" class="text-center py-5">
-              <div class="spinner-border text-success mb-2" role="status"></div>
-              <div class="text-muted">Đang tải lịch sử nhập kho...</div>
-            </td>
-          </tr>
-          <tr *ngIf="!isLoading && importList.length === 0">
-            <td colspan="6" class="text-center py-5 text-muted">
-              <i>📭 Chưa có phiếu nhập kho nào.</i>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+@if (ds(); as trang) {
+  <div class="row g-2 mb-3">
+    @for (tt of trang.thongKe; track tt.trangThai) {
+      <div class="col-6 col-lg"><div class="card card-body">
+        <span>{{ nhanTrangThai[tt.trangThai] }}</span><strong>{{ tt.soLuong }}</strong>
+      </div></div>
+    }
+    <div class="col-12 col-lg"><div class="card card-body">
+      <span>Giá trị đã nhập (VNĐ)</span><strong>{{ trang.tongDaNhap | number:'1.0-2' }}</strong>
+    </div></div>
   </div>
-</div>
+}
+<form class="row g-2 mb-3" (ngSubmit)="Tai(1)">
+  <div class="col-md"><input class="form-control" name="timKiem" aria-label="Tìm phiếu nhập"
+    placeholder="Mã phiếu, nhà cung cấp hoặc người lập" maxlength="250" [(ngModel)]="boLoc.timKiem"></div>
+  <div class="col-md-auto"><select class="form-select" name="loaiLoc" aria-label="Lọc loại phiếu" [(ngModel)]="boLoc.loaiPhieuNhap">
+    <option [ngValue]="null">Mọi loại phiếu</option>
+    <option [ngValue]="loaiPhieu.NhapNcc">{{ nhanLoai[0] }}</option>
+    <option [ngValue]="loaiPhieu.NhapDauKy">{{ nhanLoai[1] }}</option>
+  </select></div>
+  <div class="col-md-auto"><select class="form-select" name="trangThaiLoc" aria-label="Lọc trạng thái" [(ngModel)]="boLoc.trangThai">
+    <option [ngValue]="null">Mọi trạng thái</option>
+    @for (tt of trangThaiLoc; track tt) { <option [ngValue]="tt">{{ nhanTrangThai[tt] }}</option> }
+  </select></div>
+  <div class="col-md-auto"><select class="form-select" name="nccLoc" aria-label="Lọc nhà cung cấp" [(ngModel)]="boLoc.nhaCungCapId">
+    <option [ngValue]="null">Mọi nhà cung cấp</option>
+    @for (muc of nccLoc(); track muc.id) { <option [ngValue]="muc.id">{{ muc.ten }}</option> }
+  </select></div>
+  <div class="col-md-auto"><input class="form-control" type="date" name="tuNgay" aria-label="Ngày lập từ (UTC)" [(ngModel)]="boLoc.tuNgay"></div>
+  <div class="col-md-auto"><input class="form-control" type="date" name="denNgay" aria-label="Ngày lập đến (UTC)" [(ngModel)]="boLoc.denNgay"></div>
+  <div class="col-md-auto"><button class="btn btn-outline-success" type="submit">Tìm kiếm</button></div>
+</form>
+@if (loiLoc()) {
+  <p class="alert alert-warning" role="alert">{{ loiLoc() }}
+    <button class="btn btn-link" (click)="TaiDanhSachNhaCungCap()">Tải lại nhà cung cấp</button></p>
+}
+@if (thongBao()) { <p class="alert alert-success" role="status">{{ thongBao() }}</p> }
 
-<!-- Modal Tạo Phiếu Nhập -->
-<div class="modal fade" id="addImportModal" tabindex="-1">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header bg-success text-white">
-        <h5 class="modal-title fw-bold">Tạo phiếu nhập kho</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <div class="row">
-          <!-- Hàng 1 -->
-          <div class="col-md-4 mb-3">
-            <label class="form-label fw-bold">Mã phiếu</label>
-            <input type="text" class="form-control" [(ngModel)]="newImport.code" placeholder="Tự tạo...">
-          </div>
-          <div class="col-md-4 mb-3">
-            <label class="form-label fw-bold">Ngày nhập</label>
-            <input type="date" class="form-control" [(ngModel)]="newImport.date">
-          </div>
-          <div class="col-md-4 mb-3">
-            <label class="form-label fw-bold">Trạng thái</label>
-            <select class="form-select" [(ngModel)]="newImport.status">
-              <option value="Chờ duyệt">Chờ duyệt</option>
-              <option value="Đang giao">Đang giao</option>
-              <option value="Hoàn thành">Hoàn thành</option>
-            </select>
-          </div>
-          <!-- Hàng 2 -->
-          <div class="col-md-6 mb-3">
-            <label class="form-label fw-bold">Nhà cung cấp</label>
-            <select class="form-select" [(ngModel)]="newImport.supplierId">
-              <option value="">-- Chọn nhà cung cấp --</option>
-            </select>
-          </div>
-          <div class="col-md-6 mb-3">
-            <label class="form-label fw-bold">Tổng tiền (VNĐ)</label>
-            <input type="number" class="form-control" [(ngModel)]="newImport.total">
-          </div>
-        </div>
-        <div class="alert alert-info py-2 mt-2 mb-0">
-          <i>Chi tiết các mặt hàng nhập sẽ được thêm sau khi tạo phiếu thành công.</i>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
-        <button type="button" class="btn btn-success" (click)="saveImport()">Tạo phiếu</button>
-      </div>
-    </div>
+@if (dangTai()) {
+  <p role="status">Đang tải lịch sử nhập kho…</p>
+} @else if (loi()) {
+  <p class="alert alert-danger" role="alert">{{ loi() }} <button class="btn btn-link" (click)="Tai()">Thử lại</button></p>
+} @else if (ds(); as trang) {
+  <div class="card shadow-sm table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light"><tr><th>Mã phiếu</th><th>Loại phiếu</th><th>Nhà cung cấp</th>
+        <th>Người lập</th><th>Ngày lập (UTC)</th><th>Tổng tiền (VNĐ)</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+      <tbody>
+        @for (pn of trang.duLieu; track pn.id) {
+          <tr><td>{{ pn.maPhieuNhap }}</td><td>{{ nhanLoai[pn.loaiPhieuNhap] }}</td><td>{{ pn.nhaCungCap?.ten || '—' }}</td>
+            <td>{{ pn.nguoiLap.ten }}</td><td>{{ GioUtc(pn.ngayLap) | date:'dd/MM/yyyy HH:mm':'UTC' }}</td>
+            <td>{{ pn.tongTien | number:'1.0-2' }}</td><td>{{ nhanTrangThai[pn.trangThai] }}</td>
+            <td><div class="d-flex flex-wrap gap-1">
+              <button class="btn btn-sm btn-outline-secondary" (click)="Mo('xem', pn)">Chi tiết</button>
+              @if (SuaDuoc(pn)) { <button class="btn btn-sm btn-outline-primary" (click)="Mo('sua', pn)">Sửa</button> }
+              @if (XuLyDuoc(pn)) {
+                <button class="btn btn-sm btn-outline-success" (click)="Mo('approve', pn)">Duyệt</button>
+                <button class="btn btn-sm btn-outline-warning" (click)="Mo('reject', pn)">Từ chối</button>
+              }
+              @if (HuyDuoc(pn)) { <button class="btn btn-sm btn-outline-danger" (click)="Mo('cancel', pn)">Hủy phiếu</button> }
+            </div></td></tr>
+        } @empty {
+          <tr><td colspan="8" class="text-center py-4">Không có phiếu nhập phù hợp.</td></tr>
+        }
+      </tbody>
+    </table>
   </div>
-</div>
+  <nav class="d-flex gap-2 justify-content-end align-items-center mt-3" aria-label="Phân trang phiếu nhập">
+    <button class="btn btn-sm btn-outline-secondary" (click)="Tai(trang.trang - 1)" [disabled]="trang.trang === 1">Trước</button>
+    <span>Trang {{ trang.trang }} · {{ trang.tongKetQua }} kết quả</span>
+    <button class="btn btn-sm btn-outline-secondary" (click)="Tai(trang.trang + 1)"
+      [disabled]="trang.trang * trang.kichThuoc >= trang.tongKetQua">Sau</button>
+  </nav>
+}
+
+<dialog #hopThoai class="rounded border-0 shadow p-4" style="width:min(68rem,95vw);max-height:90vh"
+  aria-labelledby="tieu-de-nhap" (cancel)="$event.preventDefault()">
+  <h5 id="tieu-de-nhap" class="fw-bold">
+    @switch (thaoTac) {
+      @case ('them') { Tạo phiếu nhập }
+      @case ('sua') { Cập nhật phiếu nhập }
+      @case ('xem') { Chi tiết phiếu nhập }
+      @case ('approve') { Duyệt phiếu nhập }
+      @case ('reject') { Từ chối phiếu nhập }
+      @case ('cancel') { Hủy phiếu nhập }
+    }
+  </h5>
+  @if (dangChon; as pn) { <p>{{ pn.maPhieuNhap }} · {{ nhanTrangThai[pn.trangThai] }}</p> }
+  @if (loiHopThoai()) { <p class="alert alert-danger" role="alert">{{ loiHopThoai() }}</p> }
+  @if (dangGui()) { <p role="status">Đang xử lý…</p> }
+
+  <form ngNativeValidate (ngSubmit)="Luu()">
+    @if (thaoTac === 'them' || thaoTac === 'sua') {
+      <div class="row g-2">
+        <label class="form-label col-md-6">Loại phiếu
+          <select class="form-select" name="loaiPhieu" [(ngModel)]="loai" [disabled]="thaoTac === 'sua'">
+            <option [ngValue]="loaiPhieu.NhapNcc">{{ nhanLoai[0] }}</option>
+            @if (coQuyenXuLy() || thaoTac === 'sua') { <option [ngValue]="loaiPhieu.NhapDauKy">{{ nhanLoai[1] }}</option> }
+          </select>
+        </label>
+        @if (loai === loaiPhieu.NhapNcc) {
+          <label class="form-label col-md-6">Nhà cung cấp
+            <select class="form-select" name="nhaCungCap" [(ngModel)]="form.nhaCungCapId" required>
+              <option [ngValue]="null">Chọn nhà cung cấp</option>
+              @for (muc of ncc(); track muc.id) { <option [ngValue]="muc.id">{{ muc.ma }} · {{ muc.ten }}</option> }
+            </select>
+          </label>
+        }
+      </div>
+      <label class="form-label d-block">Ghi chú
+        <textarea class="form-control" name="ghiChu" [(ngModel)]="form.ghiChu" maxlength="500"></textarea>
+      </label>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>Sản phẩm</th><th>ĐVT · Tồn hiện tại</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th><th>Ghi chú</th><th></th></tr></thead>
+          <tbody>
+            @for (dong of form.chiTiet; track dong; let viTri = $index) {
+              <tr>
+                <td><select class="form-select" [name]="'sanPham-'+viTri" [attr.aria-label]="'Sản phẩm dòng '+(viTri+1)"
+                  [(ngModel)]="dong.sanPhamId" required>
+                  <option [ngValue]="null">Chọn sản phẩm</option>
+                  @for (sp of LuaChonDong(dong); track sp.id) { <option [ngValue]="sp.id">{{ sp.ma }} · {{ sp.ten }}</option> }
+                </select></td>
+                <td>@if (ThongTinDong(dong); as sp) { {{ sp.tenDonViTinh }} · {{ sp.soLuongTonKho }} } @else { — }</td>
+                <td><input class="form-control" type="number" min="1" max="2147483647" step="1" required
+                  [name]="'soLuong-'+viTri" [attr.aria-label]="'Số lượng dòng '+(viTri+1)" [(ngModel)]="dong.soLuong"></td>
+                <td><input class="form-control" type="number" min="0" step="0.01" required
+                  [name]="'donGia-'+viTri" [attr.aria-label]="'Đơn giá dòng '+(viTri+1)" [(ngModel)]="dong.donGia"></td>
+                <td>{{ ThanhTien(dong) | number:'1.0-2' }}</td>
+                <td><input class="form-control" maxlength="250" [name]="'ghiChuDong-'+viTri"
+                  [attr.aria-label]="'Ghi chú dòng '+(viTri+1)" [(ngModel)]="dong.ghiChu"></td>
+                <td><button type="button" class="btn btn-sm btn-outline-danger" (click)="XoaDong(viTri)">Bỏ dòng</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <button type="button" class="btn btn-outline-success" (click)="ThemDong()">Thêm dòng</button>
+      <p class="text-end mt-2">Tổng dự kiến (VNĐ) · <strong>{{ TongDuKien() | number:'1.0-2' }}</strong></p>
+    } @else if (chiTiet; as ct) {
+      <p>{{ nhanLoai[ct.phieu.loaiPhieuNhap] }} · {{ ct.phieu.nhaCungCap?.ten || 'Không có nhà cung cấp' }}</p>
+      @if (thaoTac === 'xem') {
+        <dl class="row">
+          <dt class="col-4">Người lập</dt><dd class="col-8">{{ ct.phieu.nguoiLap.ten }} · {{ GioUtc(ct.phieu.ngayLap) | date:'dd/MM/yyyy HH:mm':'UTC' }} UTC</dd>
+          <dt class="col-4">Cập nhật nội dung</dt><dd class="col-8">{{ (GioUtc(ct.phieu.ngayCapNhat) | date:'dd/MM/yyyy HH:mm':'UTC') || '—' }}</dd>
+          @if (ct.nguoiXuLy) {
+            <dt class="col-4">{{ ct.phieu.trangThai === 1 ? 'Người duyệt' : 'Người từ chối' }}</dt>
+            <dd class="col-8">{{ ct.nguoiXuLy.ten }} · {{ GioUtc(ct.ngayXuLy) | date:'dd/MM/yyyy HH:mm':'UTC' }} UTC</dd>
+          }
+          @if (ct.nguoiHuy) {
+            <dt class="col-4">Người hủy</dt><dd class="col-8">{{ ct.nguoiHuy.ten }} · {{ GioUtc(ct.ngayHuy) | date:'dd/MM/yyyy HH:mm':'UTC' }} UTC</dd>
+          }
+          <dt class="col-4">Ghi chú</dt><dd class="col-8">{{ ct.ghiChu || '—' }}</dd>
+          @if (ct.lyDoTuChoi || ct.lyDoHuy) {
+            <dt class="col-4">Lý do</dt><dd class="col-8">{{ ct.lyDoTuChoi || ct.lyDoHuy }}</dd>
+          }
+        </dl>
+        <div class="table-responsive"><table class="table align-middle">
+          <thead><tr><th>Sản phẩm</th><th>Đơn vị</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th><th>Ghi chú</th></tr></thead>
+          <tbody>
+            @for (dong of ct.chiTiet; track dong.sanPhamId) {
+              <tr><td>{{ dong.ma }} · {{ dong.ten }}</td><td>{{ dong.donViTinh }}</td><td>{{ dong.soLuong }}</td>
+                <td>{{ dong.donGia | number:'1.0-2' }}</td><td>{{ dong.thanhTien | number:'1.0-2' }}</td><td>{{ dong.ghiChu || '—' }}</td></tr>
+            }
+          </tbody>
+        </table></div>
+      } @else if (thaoTac === 'approve') {
+        <p>Duyệt phiếu sẽ cộng số lượng của {{ ct.chiTiet.length }} dòng sản phẩm vào tồn kho.</p>
+      } @else {
+        <label class="form-label d-block">Lý do
+          <textarea class="form-control" name="lyDo" [(ngModel)]="lyDo" maxlength="500" required></textarea>
+        </label>
+      }
+      <p class="text-end">Tổng tiền (VNĐ) · <strong>{{ ct.phieu.tongTien | number:'1.0-2' }}</strong></p>
+    }
+    <div class="d-flex gap-2 justify-content-end">
+      <button class="btn btn-outline-secondary" type="button" (click)="Dong()" [disabled]="dangGui()">Đóng</button>
+      @if (thaoTac !== 'xem') {
+        <button class="btn btn-success" type="submit" [disabled]="dangGui()">
+          {{ thaoTac === 'them' || thaoTac === 'sua' ? 'Lưu phiếu' : 'Xác nhận' }}
+        </button>
+      }
+    </div>
+  </form>
+</dialog>

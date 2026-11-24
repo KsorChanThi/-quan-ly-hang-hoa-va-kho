@@ -1,52 +1,132 @@
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <h4 class="fw-bold mb-0">Tổng quan hệ thống</h4>
-</div>
-
-<!-- Các thẻ thống kê (Chờ biến từ TS) -->
-<div class="row g-3 mb-4">
-  <div class="col-md-3">
-    <div class="card shadow-sm border-0 bg-primary text-white h-100">
-      <div class="card-body">
-        <h6 class="card-title">Tổng sản phẩm</h6>
-        <h3 class="fw-bold">{{ isLoading ? '...' : (stats?.totalProducts || 0) }}</h3>
+<h4 class="fw-bold mb-3">Tổng quan hệ thống</h4>
+<section aria-labelledby="hien-tai">
+  <h5 id="hien-tai">Chỉ số hiện tại</h5>
+  @if (dangTai()) {
+    <p role="status">Đang tải dữ liệu...</p>
+  } @else if (loi()) {
+    <p class="alert alert-danger" role="alert">{{ loi() }}</p>
+  } @else if (tongQuan(); as hienTai) {
+    @let ton = hienTai.tonKho;
+    <div class="dashboard-summary gap-3 mb-4">
+      @for (muc of [
+        { ten: 'Tổng sản phẩm', dem: ton.tongSanPham, mau: 'bg-primary text-white' },
+        { ten: 'Đang kinh doanh', dem: ton.dangKinhDoanh, mau: 'bg-white' },
+        { ten: 'Đủ hàng', dem: ton.duHang, mau: 'bg-success-subtle' },
+        { ten: 'Tồn thấp', dem: ton.tonThap, mau: 'bg-warning' },
+        { ten: 'Hết hàng', dem: ton.hetHang, mau: 'bg-danger-subtle' },
+        { ten: 'Sản phẩm cảnh báo', dem: ton.tongCanhBao, mau: 'bg-white' },
+        { ten: 'Phiếu nhập chờ duyệt', dem: hienTai.nhapChoDuyet, mau: 'bg-white' },
+        { ten: 'Phiếu xuất chờ duyệt', dem: hienTai.xuatChoDuyet, mau: 'bg-white' }
+      ]; track muc.ten) {
+        <div>
+          <div class="card p-3 h-100 {{ muc.mau }}"><span>{{ muc.ten }}</span><h3 class="mb-0">{{ muc.dem | number }}</h3></div>
+        </div>
+      }
+    </div>
+    <div class="dashboard-stock gap-3 mb-4">
+      <div>
+        <div class="card p-3 h-100">
+          <h5>Tình trạng tồn kho của sản phẩm đang kinh doanh</h5>
+          @if (ton.dangKinhDoanh === 0) { <p class="text-muted">Chưa có sản phẩm đang kinh doanh.</p> }
+          @for (nhom of [
+            { ten: 'Đủ hàng', dem: ton.duHang, mau: 'bg-success' },
+            { ten: 'Tồn thấp', dem: ton.tonThap, mau: 'bg-warning' },
+            { ten: 'Hết hàng', dem: ton.hetHang, mau: 'bg-danger' },
+            { ten: 'Không xác định', dem: ton.batThuongDangKinhDoanh, mau: 'bg-secondary' }
+          ]; track nhom.ten) {
+            @if (ton.dangKinhDoanh && (nhom.dem || nhom.ten !== 'Không xác định')) {
+              <div class="d-flex justify-content-between"><span>{{ nhom.ten }}</span><strong>{{ nhom.dem | number }}</strong></div>
+              <div class="progress mb-2" aria-hidden="true"><div class="progress-bar {{ nhom.mau }}" [style.width.%]="100 * nhom.dem / ton.dangKinhDoanh"></div></div>
+            }
+          }
+          @if (ton.tongBatThuong) { <p class="text-muted small mb-0">{{ ton.tongBatThuong }} sản phẩm có dữ liệu tồn thiếu hoặc bất thường.</p> }
+        </div>
+      </div>
+      <div>
+        <div class="card p-3 h-100">
+          <div class="d-flex justify-content-between gap-2"><h5>Cảnh báo tồn kho</h5><a routerLink="/admin/inventory/alerts">Xem tất cả</a></div>
+          @for (sp of hienTai.canhBao; track sp.id) {
+            <a class="d-flex justify-content-between gap-2 py-2 border-bottom" [routerLink]="['/admin/inventory', sp.id]">
+              <span>{{ sp.ten }} <small class="text-muted">({{ sp.ma }})</small></span>
+              <span class="badge align-self-center" [class.text-bg-danger]="sp.tinhTrang === 0" [class.text-bg-warning]="sp.tinhTrang === 1">
+                {{ sp.tinhTrang === 0 ? 'Hết hàng' : 'Tồn thấp' }}
+              </span>
+            </a>
+          } @empty { <p class="text-muted mb-0">Không có cảnh báo.</p> }
+        </div>
       </div>
     </div>
-  </div>
-  <div class="col-md-3">
-    <div class="card shadow-sm border-0 bg-warning text-dark h-100">
-      <div class="card-body">
-        <h6 class="card-title">Sắp hết hàng</h6>
-        <h3 class="fw-bold">{{ isLoading ? '...' : (stats?.lowStock || 0) }}</h3>
+  }
+</section>
+<section class="card p-3 mb-4" aria-labelledby="trong-ky">
+  <h5 id="trong-ky">Hoạt động trong kỳ <small class="text-muted">UTC+7</small></h5>
+  <form class="d-flex flex-wrap gap-2 align-items-end mb-3" (ngSubmit)="LocKy()">
+    <label>Kỳ hoạt động
+      <select class="form-select" name="ky" [ngModel]="loc.ky" (ngModelChange)="DoiKy($event)">
+        <option value="thang-nay">Tháng này</option><option value="hom-nay">Hôm nay</option>
+        <option value="bay-ngay">7 ngày gần nhất</option><option value="tuy-chon">Tùy chọn</option>
+      </select>
+    </label>
+    @if (loc.ky === 'tuy-chon') {
+      <label>Từ ngày<input class="form-control" type="date" name="tuNgay" [(ngModel)]="loc.tuNgay" required></label>
+      <label>Đến ngày<input class="form-control" type="date" name="denNgay" [(ngModel)]="loc.denNgay" required></label>
+      <button class="btn btn-primary" type="submit">Áp dụng</button>
+    }
+  </form>
+  @if (dangTaiKy()) { <p role="status">Đang tải hoạt động...</p> }
+  @else if (loiKy()) { <p class="alert alert-danger" role="alert">{{ loiKy() }}</p> }
+  @else if (hoatDong(); as data) {
+    <p>{{ (data.ky.tuNgay + 'T00:00:00+07:00') | date:'dd/MM/yyyy':'+0700' }} – {{ (data.ky.denNgay + 'T00:00:00+07:00') | date:'dd/MM/yyyy':'+0700' }}</p>
+    <div class="dashboard-activity gap-2 mb-3">
+      @for (muc of [
+        { ten: 'Phiếu nhập đã duyệt', so: data.soPhieuNhap, tien: false },
+        { ten: 'Phiếu xuất đã duyệt', so: data.soPhieuXuat, tien: false },
+        { ten: 'Giá trị nhập theo chứng từ', so: data.giaTriNhap, tien: true },
+        { ten: 'Nhập nhà cung cấp', so: data.giaTriNhapNcc, tien: true },
+        { ten: 'Nhập đầu kỳ', so: data.giaTriNhapDauKy, tien: true }
+      ]; track muc.ten) {
+        <div><div class="border rounded p-2 h-100"><div>{{ muc.ten }}</div><strong>{{ muc.so | number:'1.0-2' }}{{ muc.tien ? ' VND' : '' }}</strong></div></div>
+      }
+    </div>
+    <div class="mb-2"><span class="badge text-bg-primary me-2">Phiếu nhập</span><span class="badge text-bg-success">Phiếu xuất</span></div>
+    @let max = MocLonNhat(data);
+    <div class="bieu-do" tabindex="0" role="region" aria-label="Số phiếu đã duyệt theo thời gian">
+      @for (moc of data.bieuDo; track moc.ngay) {
+        @let ngay = (moc.ngay + 'T00:00:00+07:00') | date:(data.theoThang ? 'MM/yyyy' : 'dd/MM'):'+0700';
+        <div class="moc" [attr.aria-label]="ngay + ', nhập ' + moc.soPhieuNhap + ', xuất ' + moc.soPhieuXuat"
+             [title]="ngay + ' • Nhập ' + moc.soPhieuNhap + ' • Xuất ' + moc.soPhieuXuat">
+          <div class="cot" aria-hidden="true">
+            <div class="bg-primary" [style.height.%]="100 * moc.soPhieuNhap / max"></div>
+            <div class="bg-success" [style.height.%]="100 * moc.soPhieuXuat / max"></div>
+          </div>
+          <small>{{ ngay }}</small>
+        </div>
+      }
+    </div>
+    @if (!data.soPhieuNhap && !data.soPhieuXuat) { <p class="text-muted mb-0">Kỳ này chưa có phiếu đã duyệt.</p> }
+  }
+</section>
+<section class="card p-3">
+  <h5>Hoạt động gần đây <small class="text-muted">UTC+7</small></h5>
+  @if (dangTai()) { <p role="status">Đang tải dữ liệu...</p> }
+  @else if (!loi()) {
+    @if (ganDay().length) {
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Thời điểm</th><th>Sản phẩm</th><th>Biến động</th><th>Chứng từ</th><th>Số lượng</th><th>Người thực hiện</th></tr></thead>
+          <tbody>
+            @for (dong of ganDay(); track dong.id) {
+              <tr>
+                <td>{{ ThoiGianUtc(dong.thoiGian) | date:'dd/MM/yyyy HH:mm':'+0700' }}</td><td>{{ dong.tenSanPham }}</td><td>{{ TenBienDong(dong) }}</td>
+                <td>@if (dong.chungTu; as ct) {
+                  <a [routerLink]="ct.loai === 0 ? '/admin/import' : '/admin/export'" [queryParams]="{ phieuId: ct.id }">{{ ct.ma }}</a>
+                } @else { — }</td>
+                <td>{{ dong.soLuongThayDoi > 0 ? '+' : '' }}{{ dong.soLuongThayDoi | number }} {{ dong.donViTinh }}</td><td>{{ dong.nguoiThucHien }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
-    </div>
-  </div>
-  <!-- Tương tự cho các thẻ khác... -->
-</div>
-
-<!-- Bảng hoạt động -->
-<div class="card shadow-sm border-0">
-  <div class="card-header bg-white fw-bold py-3">Hoạt động gần đây</div>
-  <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>Thời gian</th>
-            <th>Hành động</th>
-            <th>Người thực hiện</th>
-            <th>Chi tiết</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngIf="isLoading">
-            <td colspan="4" class="text-center py-4 text-muted">Đang tải dữ liệu...</td>
-          </tr>
-          <tr *ngIf="!isLoading && recentActivities.length === 0">
-            <td colspan="4" class="text-center py-4 text-muted"><i>📭 Chưa có hoạt động nào.</i></td>
-          </tr>
-          <!-- Chờ ngFor ở đây -->
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>
+    } @else { <p class="text-muted mb-0">Chưa có hoạt động nào.</p> }
+  }
+</section>

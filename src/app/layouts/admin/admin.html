@@ -1,12 +1,14 @@
-<div class="d-flex vh-100">
+<div class="admin-shell" (keydown.escape)="DongSidebar()">
   <!-- Sidebar -->
-  <aside class="sidebar border-end bg-white">
+  <aside id="admin-sidebar" class="sidebar border-end bg-white" [class.is-open]="sidebarMo">
     <div class="logo-area px-4 py-3 border-bottom d-flex align-items-center gap-2">
-      <div class="logo-icon bg-primary rounded" style="width: 24px; height: 24px;"></div>
-      <h5 class="m-0 fw-bold">Siêu Thị App</h5>
+      <div class="logo-icon bg-primary rounded" aria-hidden="true"></div>
+      <h5 class="logo-title m-0 fw-bold">Siêu Thị App</h5>
+      <button type="button" class="sidebar-close btn btn-sm btn-light ms-auto" aria-label="Đóng menu"
+        (click)="DongSidebar()">✕</button>
     </div>
 
-    <nav class="p-3 d-flex flex-column gap-1">
+    <nav class="p-3 d-flex flex-column gap-1" aria-label="Điều hướng quản trị" (click)="DongSidebar()">
       <a routerLink="/admin/dashboard" routerLinkActive="bg-primary text-white"
         class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
         🏠 Tổng quan
@@ -19,6 +21,10 @@
         class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
         📁 Quản lý danh mục
       </a>
+      <a routerLink="/admin/units" routerLinkActive="bg-primary text-white"
+        class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
+        📏 Đơn vị tính
+      </a>
       <a routerLink="/admin/import" routerLinkActive="bg-primary text-white"
         class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
         📥 Quản lý nhập kho
@@ -27,35 +33,50 @@
         class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
         📤 Quản lý xuất kho
       </a>
+      <a routerLink="/admin/inventory" routerLinkActive="bg-primary text-white"
+        class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">📦 Tồn kho</a>
       <a routerLink="/admin/suppliers" routerLinkActive="bg-primary text-white"
         class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
         🏢 Nhà cung cấp
       </a>
+      @if (phien()?.vaiTro === 'Admin' || phien()?.vaiTro === 'ThuKho') {
       <a routerLink="/admin/reports" routerLinkActive="bg-primary text-white"
         class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
         📊 Báo cáo
       </a>
+      }
+      @if (phien()?.vaiTro === 'Admin') {
+        <a routerLink="/admin/tai-khoan" routerLinkActive="bg-primary text-white"
+          class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
+          👥 Quản lý tài khoản
+        </a>
+      }
       <a routerLink="/admin/settings" routerLinkActive="bg-primary text-white"
         class="nav-item text-decoration-none text-dark py-2 px-3 rounded d-block mb-1">
         ⚙️ Cài đặt
       </a>
     </nav>
   </aside>
+  @if (sidebarMo) {
+    <div class="sidebar-backdrop" aria-hidden="true" (click)="DongSidebar()"></div>
+  }
 
   <!-- Main Content -->
-  <div class="main-content flex-grow-1 d-flex flex-column">
+  <div class="main-content">
     <!-- Topbar -->
-    <header class="topbar border-bottom px-4 py-2 d-flex justify-content-between align-items-center bg-white">
-      <div class="search-bar position-relative" style="width: 300px;">
+    <header class="topbar border-bottom py-2 bg-white">
+      <button type="button" class="sidebar-toggle btn btn-light" aria-label="Menu quản trị"
+        aria-controls="admin-sidebar" [attr.aria-expanded]="sidebarMo" (click)="DoiSidebar()">☰</button>
+      <div class="search-bar">
         <input type="text" class="form-control rounded-pill bg-light border-0 ps-4" placeholder="🔍 Search...">
       </div>
       
       <!-- KHU VỰC ĐÃ FIX: CHUÔNG THÔNG BÁO VÀ MENU ADMIN -->
-      <div class="user-profile d-flex align-items-center gap-3">
+      <div class="user-profile d-flex align-items-center gap-2">
         
         <!-- 1. Dropdown Thông báo -->
-        <div class="dropdown position-relative">
-          <button class="btn btn-light rounded-circle p-2 position-relative border-0" (click)="toggleNotifMenu()">
+        <div class="dropdown">
+          <button type="button" class="btn btn-light rounded-circle p-2 position-relative border-0" aria-label="Thông báo" [attr.aria-expanded]="showNotifMenu" (click)="toggleNotifMenu()">
             🔔
             <!-- Chấm đỏ hiện khi có thông báo mới -->
             <span *ngIf="(notificationService.unreadCount$ | async)! > 0" 
@@ -66,9 +87,7 @@
           </button>
 
           <!-- Khung danh sách thông báo -->
-          <ul class="dropdown-menu dropdown-menu-end shadow-sm" 
-              [class.show]="showNotifMenu" 
-              style="width: 320px; max-height: 400px; overflow-y: auto; right: 0; left: auto; margin-top: 15px;">
+          <ul class="notification-menu dropdown-menu dropdown-menu-end shadow-sm" [class.show]="showNotifMenu">
             <li><h6 class="dropdown-header fw-bold text-dark fs-6">Thông báo mới</h6></li>
             
             <li *ngFor="let notif of notificationService.notifications$ | async">
@@ -85,17 +104,22 @@
         </div>
 
         <!-- 2. Dropdown Admin Profile -->
-        <div class="dropdown position-relative border-start ps-3">
-          <div class="d-flex align-items-center gap-2" (click)="toggleAdminMenu()" style="cursor: pointer;">
-            <img src="https://ui-avatars.com/api/?name=Admin&background=random" class="rounded-circle" width="36">
-            <span class="fw-semibold">Admin ▼</span>
-          </div>
+        <div class="profile-dropdown dropdown border-start ps-2">
+          <button type="button" class="profile-toggle btn btn-light d-flex align-items-center gap-2"
+            [attr.aria-expanded]="showAdminMenu" (click)="toggleAdminMenu()">
+            @if (phien(); as taiKhoan) {
+              <span class="badge bg-primary rounded-circle">{{ taiKhoan.hoTen.slice(0, 1) }}</span>
+              <span class="profile-text text-start">
+                <span class="fw-semibold d-block">{{ taiKhoan.hoTen }}</span>
+                <small class="text-secondary">{{ tenVaiTro[taiKhoan.vaiTro] || taiKhoan.vaiTro }}</small>
+              </span>
+            }
+            <span aria-hidden="true">▼</span>
+          </button>
 
           <!-- Khung menu Admin -->
-          <ul class="dropdown-menu dropdown-menu-end shadow-sm" 
-              [class.show]="showAdminMenu" 
-              style="right: 0; left: auto; margin-top: 15px; min-width: 200px;">
-            <li><a class="dropdown-item py-2" href="javascript:void(0)">👤 Hồ sơ cá nhân</a></li>
+          <ul class="profile-menu dropdown-menu dropdown-menu-end shadow-sm" [class.show]="showAdminMenu">
+            <li><a class="dropdown-item py-2" routerLink="/admin/ho-so" (click)="showAdminMenu = false">👤 Hồ sơ cá nhân</a></li>
             <li><a class="dropdown-item py-2" href="javascript:void(0)">⚙️ Cài đặt</a></li>
             <li><hr class="dropdown-divider"></li>
             <li>
@@ -110,7 +134,7 @@
     </header>
 
     <!-- Render Pages -->
-    <main class="p-4 flex-grow-1 overflow-auto bg-light">
+    <main class="admin-page bg-light">
       <router-outlet></router-outlet>
     </main>
   </div>

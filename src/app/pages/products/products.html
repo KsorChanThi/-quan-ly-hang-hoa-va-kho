@@ -1,101 +1,315 @@
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <h3 class="fw-bold m-0">Quản lý sản phẩm</h3>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0">Quản lý sản phẩm</h4>
+  @if (coQuyenGhi()) {
+    <button class="btn btn-primary" (click)="Mo('them')">+ Thêm sản phẩm</button>
+  }
 </div>
 
-<!-- Toolbar -->
-<div class="d-flex gap-3 mb-4">
-  <input type="text" class="form-control w-25" placeholder="🔍 Tìm kiếm theo Mã SP, Tên..." [disabled]="isLoading">
-  <select class="form-select w-auto" [disabled]="isLoading">
-    <option>Danh mục: All</option>
-  </select>
-  <!-- Nút cũ thêm 2 thuộc tính data-bs... -->
-  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addProductModal">+ Thêm sản phẩm</button>
-</div>
-
-<!-- Warning Banner -->
-<div class="alert alert-warning border-0 d-flex align-items-center py-2 px-3 mb-4 rounded-3"
-  style="background-color: #ffedd5; color: #9a3412;">
-  <span class="me-2">⚠️</span> <strong>Tồn kho thấp:</strong> Vui lòng kiểm tra các mặt hàng sắp hết.
-</div>
-
-<div class="table-responsive bg-white rounded-3 border">
-  <table class="table table-hover align-middle mb-0">
-    <thead class="table-light">
-      <tr>
-        <th class="text-center" style="width: 40px;"><input type="checkbox" class="form-check-input"></th>
-        <th>Hình ảnh</th>
-        <th>Mã SP</th>
-        <th>Tên sản phẩm</th>
-        <th>Giá bán (VNĐ)</th>
-        <th>Trạng thái</th>
-      </tr>
-    </thead>
-
-    <!-- Dữ liệu sẽ render ở đây -->
-    <tbody *ngIf="!isLoading && products.length > 0">
-      <!-- <tr>...</tr> -->
-    </tbody>
-  </table>
-</div>
-
-<!-- LOADING STATE -->
-<div *ngIf="isLoading" class="text-center py-5">
-  <div class="spinner-border text-primary" role="status"></div>
-  <p class="mt-3 text-muted fw-semibold">Đang kết nối cơ sở dữ liệu...</p>
-</div>
-
-<!-- EMPTY STATE -->
-<div *ngIf="!isLoading && products.length === 0" class="text-center py-5 bg-white rounded-3 border">
-  <img src="https://cdn-icons-png.flaticon.com/512/7486/7486754.png" width="100" class="mb-3 opacity-50">
-  <h5 class="fw-bold text-muted">Chưa có sản phẩm nào</h5>
-  <p class="text-muted">Dữ liệu hiện đang trống. Hãy thêm sản phẩm mới để bắt đầu.</p>
-</div>
-
-<!-- Modal Thêm Sản Phẩm -->
-<div class="modal fade" id="addProductModal" tabindex="-1">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title fw-bold">Thêm sản phẩm mới</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <div class="row">
-          <!-- Hàng 1: Hình ảnh -->
-          <div class="col-12 mb-3">
-            <label class="form-label fw-bold">Hình ảnh sản phẩm</label>
-            <input type="file" class="form-control" accept="image/*" (change)="onFileSelected($event)">
-          </div>
-
-          <!-- Hàng 2: Mã và Tên -->
-          <div class="col-md-4 mb-3">
-            <label class="form-label fw-bold">Mã SP</label>
-            <input type="text" class="form-control" [(ngModel)]="newProduct.code" placeholder="VD: SP001">
-          </div>
-          <div class="col-md-8 mb-3">
-            <label class="form-label fw-bold">Tên sản phẩm</label>
-            <input type="text" class="form-control" [(ngModel)]="newProduct.name" placeholder="Nhập tên SP...">
-          </div>
-
-          <!-- Hàng 3: Giá và Trạng thái -->
-          <div class="col-md-6 mb-3">
-            <label class="form-label fw-bold">Giá bán (VNĐ)</label>
-            <input type="number" class="form-control" [(ngModel)]="newProduct.price" min="0">
-          </div>
-          <div class="col-md-6 mb-3">
-            <label class="form-label fw-bold">Trạng thái</label>
-            <select class="form-select" [(ngModel)]="newProduct.status">
-              <option value="Đang kinh doanh">Đang kinh doanh</option>
-              <option value="Ngừng kinh doanh">Ngừng kinh doanh</option>
-              <option value="Hết hàng">Hết hàng</option>
-            </select>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
-        <button type="button" class="btn btn-primary" (click)="saveProduct()">Lưu sản phẩm</button>
-      </div>
-    </div>
+@if (ketQua(); as ds) {
+  <div class="row g-2 mb-3">
+    @for (tt of ds.thongKe; track tt.trangThai) {
+      <div class="col-6 col-lg-3"><div class="card card-body"><span>{{ nhanTrangThai[tt.trangThai] }}</span>
+        <strong>{{ tt.soLuong }}</strong></div></div>
+    }
   </div>
-</div>
+}
+
+<form class="row g-2 mb-3" (ngSubmit)="TaiDanhSach(1)">
+  <div class="col-md">
+    <input class="form-control" name="timKiem" aria-label="Tìm sản phẩm" placeholder="Mã hoặc tên sản phẩm"
+      [(ngModel)]="boLoc.timKiem" maxlength="250">
+  </div>
+  <div class="col-md-auto">
+    <select class="form-select" name="locDanhMuc" aria-label="Lọc danh mục" [ngModel]="boLoc.idDanhMuc"
+      (ngModelChange)="boLoc.idDanhMuc = $event; TaiDanhSach(1)">
+      <option [ngValue]="null">Mọi danh mục</option>
+      @for (dm of danhMuc(); track dm.id) { <option [ngValue]="dm.id">{{ dm.ten }}</option> }
+    </select>
+  </div>
+  <div class="col-md-auto">
+    <select class="form-select" name="locDonViTinh" aria-label="Lọc đơn vị tính" [ngModel]="boLoc.idDonViTinh"
+      (ngModelChange)="boLoc.idDonViTinh = $event; TaiDanhSach(1)">
+      <option [ngValue]="null">Mọi đơn vị tính</option>
+      @for (dv of donVi(); track dv.id) { <option [ngValue]="dv.id">{{ dv.ten }}</option> }
+    </select>
+  </div>
+  <div class="col-md-auto">
+    <select class="form-select" name="locTrangThai" aria-label="Lọc trạng thái" [ngModel]="boLoc.trangThai"
+      (ngModelChange)="boLoc.trangThai = $event; TaiDanhSach(1)">
+      <option [ngValue]="null">Mọi trạng thái</option>
+      @for (tt of cacTrangThai; track tt) { <option [ngValue]="tt">{{ nhanTrangThai[tt] }}</option> }
+    </select>
+  </div>
+  <div class="col-md-auto"><button class="btn btn-outline-primary" type="submit">Tìm kiếm</button></div>
+</form>
+
+@if (loiLuaChon()) {
+  <p class="alert alert-warning" role="alert">{{ loiLuaChon() }}
+    <button class="btn btn-link" (click)="TaiLuaChon()">Tải lại danh mục và đơn vị tính</button>
+  </p>
+}
+@if (thongBao()) { <p class="alert alert-success" role="status">{{ thongBao() }}</p> }
+@if (dangTai()) {
+  <p role="status">Đang tải sản phẩm…</p>
+} @else if (loi()) {
+  <p class="alert alert-danger" role="alert">{{ loi() }} <button class="btn btn-link" (click)="TaiDanhSach()">Thử lại</button></p>
+} @else if (ketQua(); as ds) {
+  <div class="card table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light"><tr>
+        <th>Mã</th><th>Tên sản phẩm</th><th>Danh mục</th><th>Đơn vị tính</th><th>Giá bán</th>
+        <th>Tồn kho</th><th>Trạng thái</th><th>Thao tác</th>
+      </tr></thead>
+      <tbody>
+        @for (sp of ds.duLieu; track sp.id) {
+          <tr>
+            <td>{{ sp.ma }}</td><td>{{ sp.ten }}</td><td>{{ sp.tenDanhMuc }}</td><td>{{ sp.tenDonViTinh }}</td>
+            <td>{{ sp.giaBan | number:'1.0-2' }}</td>
+            <td>{{ sp.soLuongTonKho }}
+              @if (sp.soLuongTonKho < sp.tonKhoToiThieu) { <span class="badge text-bg-warning">Tồn kho thấp</span> }
+            </td>
+            <td>{{ nhanTrangThai[sp.trangThai] }}</td>
+            <td><div class="d-flex flex-wrap gap-1">
+              <button class="btn btn-sm btn-outline-secondary" (click)="Mo('xem', sp)">Chi tiết</button>
+              @if (coQuyenGhi()) {
+                <button class="btn btn-sm btn-outline-primary" (click)="Mo('sua', sp)">Cập nhật</button>
+                <button class="btn btn-sm btn-outline-secondary" (click)="Mo('anh', sp)">Hình ảnh</button>
+                @if (TrangThaiTiepTheo(sp).length) {
+                  <button class="btn btn-sm btn-outline-warning" (click)="Mo('trangThai', sp)">Đổi trạng thái</button>
+                }
+              }
+            </div></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="text-center py-4">Không có sản phẩm phù hợp.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <nav class="d-flex justify-content-end gap-2 align-items-center mt-3" aria-label="Phân trang sản phẩm">
+    <button class="btn btn-sm btn-outline-secondary" (click)="TaiDanhSach(ds.trang - 1)" [disabled]="ds.trang === 1">Trước</button>
+    <span>Trang {{ ds.trang }} · {{ ds.tongKetQua }} kết quả</span>
+    <button class="btn btn-sm btn-outline-secondary" (click)="TaiDanhSach(ds.trang + 1)"
+      [disabled]="ds.trang * ds.kichThuoc >= ds.tongKetQua">Sau</button>
+  </nav>
+}
+
+<dialog #hopThoai class="rounded border-0 shadow p-4" style="width: min(42rem, 95vw)"
+  aria-labelledby="tieu-de-san-pham" (cancel)="$event.preventDefault()">
+  <h5 class="fw-bold" id="tieu-de-san-pham">
+    @switch (thaoTac) {
+      @case ('them') { Thêm sản phẩm }
+      @case ('sua') { Cập nhật sản phẩm }
+      @case ('xem') { Chi tiết sản phẩm }
+      @case ('trangThai') { Đổi trạng thái sản phẩm }
+      @case ('anh') { Hình ảnh sản phẩm }
+    }
+  </h5>
+  @if (dangChon; as sp) { <p>{{ sp.ma }} · {{ sp.ten }}</p> }
+  @if (loiHopThoai()) { <p class="alert alert-danger" role="alert">{{ loiHopThoai() }}</p> }
+  @if (dangGui()) { <p role="status">Đang xử lý…</p> }
+  @if (anhXem(); as anh) { <img [src]="anh" alt="Ảnh sản phẩm" class="img-fluid mb-3" style="max-height: 220px"> }
+
+  @if (mucTaoNhanh(); as loai) {
+    <form class="border rounded p-3 mb-3" (ngSubmit)="TaoMucNhanh()" aria-labelledby="sp-tao-nhanh">
+      <h6 id="sp-tao-nhanh">Tạo nhanh {{ nhanMuc[loai] }}</h6>
+      <fieldset [disabled]="dangTaoNhanh()" class="row g-2">
+        <div class="col-md-6">
+          <label for="sp-muc-ma" class="form-label">Mã <span class="text-danger" aria-hidden="true">*</span></label>
+          <input id="sp-muc-ma" name="maMuc" class="form-control" [(ngModel)]="taoNhanh.ma" maxlength="100" required
+            [class.is-invalid]="!!loiTaoNhanhTheoTruong().ma"
+            [attr.aria-describedby]="loiTaoNhanhTheoTruong().ma ? 'sp-muc-loi-ma' : null">
+          @if (loiTaoNhanhTheoTruong().ma; as loi) { <div class="invalid-feedback" id="sp-muc-loi-ma">{{ loi }}</div> }
+        </div>
+        <div class="col-md-6">
+          <label for="sp-muc-ten" class="form-label">Tên <span class="text-danger" aria-hidden="true">*</span></label>
+          <input id="sp-muc-ten" name="tenMuc" class="form-control" [(ngModel)]="taoNhanh.ten" maxlength="200" required
+            [class.is-invalid]="!!loiTaoNhanhTheoTruong().ten"
+            [attr.aria-describedby]="loiTaoNhanhTheoTruong().ten ? 'sp-muc-loi-ten' : null">
+          @if (loiTaoNhanhTheoTruong().ten; as loi) { <div class="invalid-feedback" id="sp-muc-loi-ten">{{ loi }}</div> }
+        </div>
+        <div class="col-12 d-flex gap-2 justify-content-end">
+          <button class="btn btn-sm btn-outline-secondary" type="button" (click)="mucTaoNhanh.set(null)">Hủy tạo nhanh</button>
+          <button class="btn btn-sm btn-primary" type="submit">Lưu {{ nhanMuc[loai] }}</button>
+        </div>
+      </fieldset>
+      @if (dangTaoNhanh()) { <div class="form-text" role="status">Đang tạo {{ nhanMuc[loai] }}…</div> }
+      @if (loiTaoNhanh()) { <p class="text-danger mt-2 mb-0" role="alert">{{ loiTaoNhanh() }}</p> }
+    </form>
+  }
+  <form (ngSubmit)="Luu()">
+    @if (thaoTac === 'them' || thaoTac === 'sua') {
+      <fieldset [disabled]="dangGui()">
+        <div class="mb-2">
+          <label for="sp-ma" class="form-label">Mã sản phẩm <span class="text-danger" aria-hidden="true">*</span></label>
+          <input id="sp-ma" class="form-control" name="ma" [(ngModel)]="form.ma" [readOnly]="thaoTac === 'sua'"
+             required maxlength="50" [class.is-invalid]="!!LoiTruong('ma')" [attr.aria-invalid]="!!LoiTruong('ma')"
+             [attr.aria-describedby]="LoiTruong('ma') ? 'sp-loi-ma' : null"
+             (blur)="ChamTruong('ma')" (ngModelChange)="SuaTruong('ma')">
+          @if (LoiTruong('ma'); as noiDung) {
+            <div class="invalid-feedback d-block" id="sp-loi-ma">{{ noiDung }}</div>
+          }
+        </div>
+        <div class="mb-2">
+          <label for="sp-ten" class="form-label">Tên sản phẩm <span class="text-danger" aria-hidden="true">*</span></label>
+          <input id="sp-ten" class="form-control" name="ten" [(ngModel)]="form.ten" required maxlength="150" [class.is-invalid]="!!LoiTruong('ten')" [attr.aria-invalid]="!!LoiTruong('ten')"
+             [attr.aria-describedby]="LoiTruong('ten') ? 'sp-loi-ten' : null"
+             (blur)="ChamTruong('ten')" (ngModelChange)="SuaTruong('ten')">
+          @if (LoiTruong('ten'); as noiDung) {
+            <div class="invalid-feedback d-block" id="sp-loi-ten">{{ noiDung }}</div>
+          }
+        </div>
+        <div class="row g-2">
+        <div class="col-md-6">
+          <label for="sp-idDanhMuc" class="form-label">Danh mục <span class="text-danger" aria-hidden="true">*</span></label>
+          @let luaChon = luaChonForm().categories;
+          @let lienKetCu = dangChon?.idDanhMuc;
+          <select id="sp-idDanhMuc" class="form-select" name="idDanhMuc" [(ngModel)]="form.idDanhMuc" required
+            [disabled]="luaChon.dangTai || !!luaChon.loi"
+            [class.is-invalid]="!!LoiTruong('idDanhMuc')" [attr.aria-invalid]="!!LoiTruong('idDanhMuc')"
+             [attr.aria-describedby]="LoiTruong('idDanhMuc') ? 'sp-loi-idDanhMuc' : null"
+             (blur)="ChamTruong('idDanhMuc')" (ngModelChange)="SuaTruong('idDanhMuc')">
+            <option [ngValue]="null" disabled>Chọn danh mục</option>
+            @for (muc of luaChon.danhSach; track muc.id) {
+              <option [ngValue]="muc.id">{{ muc.ten }}</option>
+            }
+            @if (lienKetCu && !CoLuaChon('categories', lienKetCu)) {
+              <option [ngValue]="lienKetCu">{{ dangChon?.tenDanhMuc }}{{ luaChon.dangTai || luaChon.loi ? ' (đang liên kết)' : ' (đã ngừng, đang liên kết)' }}</option>
+            }
+          </select>
+          @if (LoiTruong('idDanhMuc'); as noiDung) {
+            <div class="invalid-feedback d-block" id="sp-loi-idDanhMuc">{{ noiDung }}</div>
+          }
+          @if (luaChon.dangTai) {
+            <div class="form-text" role="status">Đang tải danh mục…</div>
+          } @else if (luaChon.loi) {
+            <div class="form-text text-danger" role="alert">Không tải được danh mục. {{ luaChon.loi }}</div>
+            <button class="btn btn-sm btn-link p-0" type="button" (click)="TaiMucForm('categories')">Tải lại danh mục</button>
+          } @else if (!luaChon.danhSach.length) {
+            <div class="form-text">Chưa có danh mục đang hoạt động. Tạo nhanh hoặc kích hoạt mục có sẵn trong trang quản lý.</div>
+          }
+          @if (coQuyenGhi()) {
+            <button class="btn btn-sm btn-outline-primary mt-1" type="button" (click)="MoTaoNhanh('categories')"
+              [disabled]="dangTaoNhanh()">+ Tạo danh mục</button>
+          }
+        </div>
+        <div class="col-md-6">
+          <label for="sp-idDonViTinh" class="form-label">Đơn vị tính <span class="text-danger" aria-hidden="true">*</span></label>
+          @let chonDonVi = luaChonForm().units;
+          @let lienKetDonViCu = dangChon?.idDonViTinh;
+          <select id="sp-idDonViTinh" class="form-select" name="idDonViTinh" [(ngModel)]="form.idDonViTinh" required
+            [disabled]="chonDonVi.dangTai || !!chonDonVi.loi"
+            [class.is-invalid]="!!LoiTruong('idDonViTinh')" [attr.aria-invalid]="!!LoiTruong('idDonViTinh')"
+             [attr.aria-describedby]="LoiTruong('idDonViTinh') ? 'sp-loi-idDonViTinh' : null"
+             (blur)="ChamTruong('idDonViTinh')" (ngModelChange)="SuaTruong('idDonViTinh')">
+            <option [ngValue]="null" disabled>Chọn đơn vị tính</option>
+            @for (muc of chonDonVi.danhSach; track muc.id) {
+              <option [ngValue]="muc.id">{{ muc.ten }}</option>
+            }
+            @if (lienKetDonViCu && !CoLuaChon('units', lienKetDonViCu)) {
+              <option [ngValue]="lienKetDonViCu">{{ dangChon?.tenDonViTinh }}{{ chonDonVi.dangTai || chonDonVi.loi ? ' (đang liên kết)' : ' (đã ngừng, đang liên kết)' }}</option>
+            }
+          </select>
+          @if (LoiTruong('idDonViTinh'); as noiDung) {
+            <div class="invalid-feedback d-block" id="sp-loi-idDonViTinh">{{ noiDung }}</div>
+          }
+          @if (chonDonVi.dangTai) {
+            <div class="form-text" role="status">Đang tải đơn vị tính…</div>
+          } @else if (chonDonVi.loi) {
+            <div class="form-text text-danger" role="alert">Không tải được đơn vị tính. {{ chonDonVi.loi }}</div>
+            <button class="btn btn-sm btn-link p-0" type="button" (click)="TaiMucForm('units')">Tải lại đơn vị tính</button>
+          } @else if (!chonDonVi.danhSach.length) {
+            <div class="form-text">Chưa có đơn vị tính đang hoạt động. Tạo nhanh hoặc kích hoạt mục có sẵn trong trang quản lý.</div>
+          }
+          @if (coQuyenGhi()) {
+            <button class="btn btn-sm btn-outline-primary mt-1" type="button" (click)="MoTaoNhanh('units')"
+              [disabled]="dangTaoNhanh()">+ Tạo đơn vị tính</button>
+          }
+        </div>
+        <div class="col-md-4">
+          <label for="sp-giaNhap" class="form-label">Giá nhập <span class="text-danger" aria-hidden="true">*</span></label>
+          <input id="sp-giaNhap" class="form-control" name="giaNhap" type="number" [(ngModel)]="form.giaNhap"
+             min="0" step="0.01" required [class.is-invalid]="!!LoiTruong('giaNhap')" [attr.aria-invalid]="!!LoiTruong('giaNhap')"
+             [attr.aria-describedby]="LoiTruong('giaNhap') ? 'sp-loi-giaNhap' : null"
+             (blur)="ChamTruong('giaNhap')" (ngModelChange)="SuaTruong('giaNhap')">
+          @if (LoiTruong('giaNhap'); as noiDung) {
+            <div class="invalid-feedback d-block" id="sp-loi-giaNhap">{{ noiDung }}</div>
+          }
+        </div>
+        <div class="col-md-4">
+          <label for="sp-giaBan" class="form-label">Giá bán <span class="text-danger" aria-hidden="true">*</span></label>
+          <input id="sp-giaBan" class="form-control" name="giaBan" type="number" [(ngModel)]="form.giaBan"
+             min="0" step="0.01" required [class.is-invalid]="!!LoiTruong('giaBan')" [attr.aria-invalid]="!!LoiTruong('giaBan')"
+             [attr.aria-describedby]="LoiTruong('giaBan') ? 'sp-loi-giaBan' : null"
+             (blur)="ChamTruong('giaBan')" (ngModelChange)="SuaTruong('giaBan')">
+          @if (LoiTruong('giaBan'); as noiDung) {
+            <div class="invalid-feedback d-block" id="sp-loi-giaBan">{{ noiDung }}</div>
+          }
+        </div>
+        <div class="col-md-4">
+          <label for="sp-tonKhoToiThieu" class="form-label">Tồn tối thiểu <span class="text-danger" aria-hidden="true">*</span></label>
+          <input id="sp-tonKhoToiThieu" class="form-control" name="tonKhoToiThieu" type="number" [(ngModel)]="form.tonKhoToiThieu"
+             min="0" max="10000" step="1" required [class.is-invalid]="!!LoiTruong('tonKhoToiThieu')" [attr.aria-invalid]="!!LoiTruong('tonKhoToiThieu')"
+             [attr.aria-describedby]="LoiTruong('tonKhoToiThieu') ? 'sp-loi-tonKhoToiThieu' : null"
+             (blur)="ChamTruong('tonKhoToiThieu')" (ngModelChange)="SuaTruong('tonKhoToiThieu')">
+          @if (LoiTruong('tonKhoToiThieu'); as noiDung) {
+            <div class="invalid-feedback d-block" id="sp-loi-tonKhoToiThieu">{{ noiDung }}</div>
+          }
+        </div>
+        </div>
+        <div class="mt-2">
+          <label for="sp-moTa" class="form-label">Mô tả</label>
+          <textarea id="sp-moTa" class="form-control" name="moTa" [(ngModel)]="form.moTa" maxlength="1000"
+            [class.is-invalid]="!!LoiTruong('moTa')" [attr.aria-invalid]="!!LoiTruong('moTa')"
+             [attr.aria-describedby]="LoiTruong('moTa') ? 'sp-loi-moTa' : null"
+             (blur)="ChamTruong('moTa')" (ngModelChange)="SuaTruong('moTa')"></textarea>
+          @if (LoiTruong('moTa'); as noiDung) {
+            <div class="invalid-feedback d-block" id="sp-loi-moTa">{{ noiDung }}</div>
+          }
+        </div>
+      </fieldset>
+    }
+    @if (dangChon; as sp) {
+      @if (thaoTac === 'xem') {
+        <dl class="row">
+          <dt class="col-5">Danh mục</dt><dd class="col-7">{{ sp.tenDanhMuc }}</dd>
+          <dt class="col-5">Đơn vị tính</dt><dd class="col-7">{{ sp.tenDonViTinh }}</dd>
+          <dt class="col-5">Giá nhập</dt><dd class="col-7">{{ sp.giaNhap | number:'1.0-2' }}</dd>
+          <dt class="col-5">Giá bán</dt><dd class="col-7">{{ sp.giaBan | number:'1.0-2' }}</dd>
+          <dt class="col-5">Tồn tối thiểu</dt><dd class="col-7">{{ sp.tonKhoToiThieu }}</dd>
+          <dt class="col-5">Tồn kho hiện tại</dt><dd class="col-7">{{ sp.soLuongTonKho }}</dd>
+          <dt class="col-5">Trạng thái</dt><dd class="col-7">{{ nhanTrangThai[sp.trangThai] }}</dd>
+          <dt class="col-5">Mô tả</dt><dd class="col-7">{{ sp.moTa || '—' }}</dd>
+          <dt class="col-5">Ngày tạo</dt><dd class="col-7">{{ sp.ngayTao | date:'dd/MM/yyyy HH:mm' }}</dd>
+          <dt class="col-5">Ngày cập nhật</dt><dd class="col-7">{{ (sp.ngayCapNhat | date:'dd/MM/yyyy HH:mm') || '—' }}</dd>
+        </dl>
+      } @else if (thaoTac === 'trangThai') {
+        <p>Trạng thái hiện tại · {{ nhanTrangThai[sp.trangThai] }}</p>
+        <label class="form-label d-block">Trạng thái đích
+          <select class="form-select" name="trangThaiMoi" [(ngModel)]="trangThaiMoi" required>
+            <option [ngValue]="null" disabled>Chọn trạng thái</option>
+            @for (tt of TrangThaiTiepTheo(sp); track tt) { <option [ngValue]="tt">{{ nhanTrangThai[tt] }}</option> }
+          </select>
+        </label>
+      } @else if (thaoTac === 'anh') {
+        <label class="form-label d-block">Ảnh JPEG, PNG hoặc WebP, tối đa 5 MB
+          <input class="form-control" name="hinhAnh" type="file" accept="image/jpeg,image/png,image/webp" (change)="ChonAnh($event)">
+        </label>
+      }
+    }
+    <div class="d-flex gap-2 justify-content-end mt-3">
+      @if (thaoTac === 'anh' && dangChon?.hinhAnh) {
+        <button class="btn btn-outline-danger me-auto" type="button" (click)="XoaAnh()" [disabled]="dangGui()">Xóa ảnh</button>
+      }
+      <button class="btn btn-outline-secondary" type="button" (click)="Dong()" [disabled]="dangGui() || dangTaoNhanh()">
+        {{ thaoTac === 'xem' ? 'Đóng' : 'Hủy' }}
+      </button>
+      @if (thaoTac !== 'xem') {
+        <button class="btn btn-primary" type="submit" [disabled]="dangGui() || dangTaoNhanh() || !!mucTaoNhanh() || (thaoTac === 'anh' && !tepAnh()) ||
+          (thaoTac === 'trangThai' && trangThaiMoi === null)">
+          {{ thaoTac === 'trangThai' ? 'Xác nhận' : thaoTac === 'anh' ? 'Tải ảnh' : 'Lưu' }}
+        </button>
+      }
+    </div>
+  </form>
+</dialog>

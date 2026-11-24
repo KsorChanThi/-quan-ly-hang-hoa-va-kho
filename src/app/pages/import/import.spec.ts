@@ -1,71 +1,72 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ImportComponent } from './import'; // Đổi lại tên component cho khớp với file của mày
-import { FormsModule } from '@angular/forms';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { vi } from 'vitest';
+import { environment } from '../../../environments/environment';
+import { Auth } from '../../core/services/auth';
+import { ImportComponent } from './import';
 
 describe('ImportComponent', () => {
-  let component: ImportComponent;
   let fixture: ComponentFixture<ImportComponent>;
+  let http: HttpTestingController;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ImportComponent, FormsModule]
-    }).compileComponents();
-
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [ImportComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(),
+        { provide: Auth, useValue: { phien: signal({ id: 1, vaiTro: 'Admin' }) } }],
+    });
+    http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ImportComponent);
-    component = fixture.componentInstance;
-    
-    // Gán giá trị mặc định để tránh lỗi undefined khi render lần đầu
-    component.isLoading = false;
-    component.importList = [];
-    component.newImport = {
-      code: '',
-      date: '',
-      status: 'Chờ duyệt',
-      supplierId: '',
-      total: 0
-    };
-    
-    fixture.detectChanges(); 
+    fixture.detectChanges();
+    http.expectOne(req => req.url === `${environment.apiUrl}/suppliers`)
+      .flush({ duLieu: [], tongKetQua: 0, trang: 1, kichThuoc: 100 });
   });
 
+  afterEach(() => http.verify());
+
+  function HoanTat(): void {
+    http.expectOne(req => req.url === `${environment.apiUrl}/imports`)
+      .flush({ duLieu: [], tongKetQua: 0, trang: 1, kichThuoc: 10, thongKe: [], tongDaNhap: 0 });
+    fixture.detectChanges();
+  }
+
   it('1. Nên khởi tạo trang Nhập kho thành công', () => {
-    expect(component).toBeTruthy();
+    HoanTat();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 
   it('2. Nên hiển thị đúng tiêu đề "Lịch sử nhập kho"', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h4')?.textContent).toContain('Lịch sử nhập kho');
+    HoanTat();
+    expect(fixture.nativeElement.querySelector('h4')?.textContent).toContain('Lịch sử nhập kho');
   });
 
-  it('3. Nên hiển thị trạng thái Đang tải khi isLoading = true', async () => {
-    component.isLoading = true;
-    
-    fixture.detectChanges(); // Ép Angular cập nhật DOM
-    await fixture.whenStable();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Đang tải lịch sử nhập kho...');
+  it('3. Nên hiển thị trạng thái Đang tải khi chờ API', () => {
+    expect(fixture.nativeElement.textContent).toContain('Đang tải lịch sử nhập kho…');
+    HoanTat();
   });
 
-  it('4. Nên hiển thị thông báo rỗng khi importList trống', async () => {
-    component.isLoading = false;
-    component.importList = [];
-    
+  it('4. Nên hiển thị thông báo rỗng khi không có phiếu', () => {
+    HoanTat();
+    expect(fixture.nativeElement.textContent).toContain('Không có phiếu nhập phù hợp.');
+  });
+
+  it('5. Nên hiển thị đủ các trường nhập liệu trong hộp thoại', async () => {
+    HoanTat();
+    const dialog: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
+    dialog.showModal = vi.fn(() => { dialog.open = true; });
+    fixture.nativeElement.querySelector('button.btn-success').click();
+    http.expectOne(`${environment.apiUrl}/suppliers/active`).flush([]);
+    http.expectOne(`${environment.apiUrl}/products/active`).flush([]);
     fixture.detectChanges();
     await fixture.whenStable();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Chưa có phiếu nhập kho nào.');
-  });
-
-  it('5. Nên hiển thị đủ các trường nhập liệu trong Modal', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    
-    expect(compiled.textContent).toContain('Mã phiếu');
-    expect(compiled.textContent).toContain('Ngày nhập');
-    expect(compiled.textContent).toContain('Trạng thái');
-    expect(compiled.textContent).toContain('Nhà cung cấp');
-    expect(compiled.textContent).toContain('Tổng tiền (VNĐ)');
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector('select[name="loaiPhieu"]')).toBeTruthy();
+    expect(dialog.querySelector('select[name="nhaCungCap"]')).toBeTruthy();
+    expect(dialog.querySelector('select[aria-label="Sản phẩm dòng 1"]')).toBeTruthy();
+    expect(dialog.querySelector('input[aria-label="Số lượng dòng 1"]')).toBeTruthy();
+    expect(dialog.querySelector('input[aria-label="Đơn giá dòng 1"]')).toBeTruthy();
+    expect(dialog.textContent).toContain('Tổng dự kiến');
   });
 });

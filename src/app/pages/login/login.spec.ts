@@ -1,3 +1,5 @@
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { LoginComponent } from './login';
@@ -8,7 +10,8 @@ describe('LoginComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [LoginComponent] // Thêm FormsModule vào đây nếu nó báo lỗi thiếu Form
+      imports: [LoginComponent],
+      providers: [provideHttpClient(), provideRouter([])],
     })
     .compileComponents();
     
@@ -46,7 +49,8 @@ describe('LoginComponent', () => {
   it('nên hiển thị thông báo lỗi khi nhập sai thông tin', () => {
     // Ép trạng thái component sang có lỗi (giống lúc user bấm nút mà sai pass)
     component.errorMessage = 'Tài khoản hoặc mật khẩu không đúng!'; 
-    fixture.detectChanges(); // Bắt giao diện update lại
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
     
     const compiled = fixture.nativeElement as HTMLElement;
     // Căn đúng cái dòng chữ mày in ra trên HTML để test

@@ -1,0 +1,144 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0">Quản lý tài khoản</h4>
+  <button class="btn btn-primary" (click)="MoHopThoai('them')">Thêm tài khoản</button>
+</div>
+
+@if (danhSach(); as ds) {
+  <div class="row g-3 mb-3">
+    <div class="col-sm"><div class="card card-body"><span>Tổng tài khoản</span><strong>{{ ds.tongTaiKhoan }}</strong></div></div>
+    <div class="col-sm"><div class="card card-body"><span>Đang hoạt động</span><strong>{{ ds.dangHoatDong }}</strong></div></div>
+    <div class="col-sm"><div class="card card-body"><span>Bị khóa</span><strong>{{ ds.biKhoa }}</strong></div></div>
+  </div>
+}
+
+<form class="row g-2 mb-3" (ngSubmit)="TaiDanhSach(1)">
+  <div class="col-md">
+    <input class="form-control" name="timKiem" aria-label="Tìm tài khoản"
+      placeholder="Tìm theo tên đăng nhập, họ tên hoặc email" [(ngModel)]="boLoc.timKiem" maxlength="256">
+  </div>
+  <div class="col-md-auto">
+    <select class="form-select" name="vaiTroLoc" aria-label="Lọc vai trò"
+      [ngModel]="boLoc.vaiTro" (ngModelChange)="boLoc.vaiTro = $event; TaiDanhSach(1)">
+      <option value="">Tất cả vai trò</option>
+      @for (vt of vaiTro; track vt.id) { <option [value]="vt.id">{{ vt.ten }}</option> }
+    </select>
+  </div>
+  <div class="col-md-auto">
+    <select class="form-select" name="trangThaiLoc" aria-label="Lọc trạng thái"
+      [ngModel]="boLoc.trangThai" (ngModelChange)="boLoc.trangThai = $event; TaiDanhSach(1)">
+      <option value="">Tất cả trạng thái</option>
+      <option value="true">Đang hoạt động</option>
+      <option value="false">Bị khóa</option>
+    </select>
+  </div>
+  <div class="col-md-auto"><button class="btn btn-outline-primary" type="submit">Tìm kiếm</button></div>
+</form>
+
+@if (thongBao()) { <p class="alert alert-success" role="status">{{ thongBao() }}</p> }
+@if (dangTai()) {
+  <p role="status">Đang tải danh sách…</p>
+} @else if (loi()) {
+  <p class="alert alert-danger" role="alert">{{ loi() }} <button class="btn btn-link" (click)="TaiDanhSach()">Thử lại</button></p>
+} @else if (danhSach(); as ds) {
+  <div class="card table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Tên đăng nhập</th><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+      <tbody>
+        @for (tk of ds.taiKhoan; track tk.id) {
+          <tr>
+            <td>{{ tk.tenDangNhap }}</td><td>{{ tk.hoTen }}</td><td>{{ tk.email }}</td><td>{{ TenVaiTro(tk.vaiTro) }}</td>
+            <td>{{ tk.trangThai ? 'Đang hoạt động' : 'Bị khóa' }}</td>
+            <td>
+              <div class="d-flex gap-1 flex-wrap">
+                <button class="btn btn-sm btn-outline-secondary" (click)="MoHopThoai('xem', tk)">Chi tiết</button>
+                <button class="btn btn-sm btn-outline-primary" (click)="MoHopThoai('sua', tk)">Cập nhật</button>
+                <button class="btn btn-sm btn-outline-warning" (click)="MoHopThoai(tk.trangThai ? 'khoa' : 'mo', tk)">
+                  {{ tk.trangThai ? 'Khóa' : 'Mở khóa' }}
+                </button>
+                <button class="btn btn-sm btn-outline-secondary" (click)="MoHopThoai('matKhau', tk)">Đặt lại mật khẩu</button>
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="text-center py-4">Không có tài khoản phù hợp.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <nav class="d-flex justify-content-end align-items-center gap-2 mt-3" aria-label="Phân trang tài khoản">
+    <button class="btn btn-outline-secondary btn-sm" (click)="TaiDanhSach(ds.trang - 1)" [disabled]="ds.trang === 1">Trước</button>
+    <span>Trang {{ ds.trang }} · {{ ds.tongKetQua }} kết quả</span>
+    <button class="btn btn-outline-secondary btn-sm" (click)="TaiDanhSach(ds.trang + 1)"
+      [disabled]="ds.trang * ds.kichThuoc >= ds.tongKetQua">Sau</button>
+  </nav>
+}
+
+<dialog #hopThoai class="rounded border-0 shadow p-4" style="width: min(36rem, 95vw)"
+  aria-labelledby="tieu-de-tai-khoan" (cancel)="$event.preventDefault()">
+  <h5 id="tieu-de-tai-khoan" class="fw-bold">
+    @switch (thaoTac) {
+      @case ('them') { Thêm tài khoản }
+      @case ('xem') { Chi tiết tài khoản }
+      @case ('sua') { Cập nhật tài khoản }
+      @case ('khoa') { Khóa tài khoản }
+      @case ('mo') { Mở khóa tài khoản }
+      @case ('matKhau') { Đặt lại mật khẩu }
+    }
+  </h5>
+  @if (dangChon; as tk) { <p>{{ tk.hoTen }} · {{ tk.tenDangNhap }}</p> }
+  @if (dangTaiChiTiet()) { <p role="status">Đang tải chi tiết…</p> }
+  @if (loiHopThoai()) { <p class="alert alert-danger" role="alert">{{ loiHopThoai() }}</p> }
+
+  <form ngNativeValidate (ngSubmit)="Gui()">
+    @if (thaoTac === 'xem' && dangChon; as tk) {
+      <dl>
+        <dt>Email</dt><dd>{{ tk.email }}</dd>
+        <dt>Số điện thoại</dt><dd>{{ tk.soDienThoai }}</dd>
+        <dt>Vai trò</dt><dd>{{ TenVaiTro(tk.vaiTro) }}</dd>
+        <dt>Trạng thái</dt><dd>{{ tk.trangThai ? 'Đang hoạt động' : 'Bị khóa' }}</dd>
+        <dt>Đổi mật khẩu tạm thời</dt><dd>{{ tk.batBuocDoiMatKhau ? 'Bắt buộc' : 'Không yêu cầu' }}</dd>
+      </dl>
+    }
+    @if (thaoTac === 'them' || thaoTac === 'sua') {
+      <label class="form-label d-block">Tên đăng nhập
+        <input class="form-control" name="tenDangNhap" [(ngModel)]="form.tenDangNhap" [readOnly]="thaoTac === 'sua'" required maxlength="100">
+      </label>
+      <label class="form-label d-block">Họ tên
+        <input class="form-control" name="hoTen" [(ngModel)]="form.hoTen" required maxlength="200">
+      </label>
+      <label class="form-label d-block">Email
+        <input class="form-control" name="email" type="email" [(ngModel)]="form.email" required maxlength="256">
+      </label>
+      <label class="form-label d-block">Số điện thoại
+        <input class="form-control" name="soDienThoai" type="tel" [(ngModel)]="form.soDienThoai" required maxlength="20">
+      </label>
+      <label class="form-label d-block">Vai trò
+        <select class="form-select" name="vaiTro" [(ngModel)]="form.vaiTro">
+          @for (vt of vaiTro; track vt.id) { <option [ngValue]="vt.id">{{ vt.ten }}</option> }
+        </select>
+      </label>
+    }
+    @if (thaoTac === 'them' || thaoTac === 'matKhau') {
+      <label class="form-label d-block">Mật khẩu tạm thời
+        <input class="form-control" name="matKhau" type="password" [(ngModel)]="form.matKhau" required minlength="8" maxlength="128" autocomplete="new-password">
+      </label>
+      <p class="small text-secondary">Từ 8 đến 128 ký tự, gồm chữ hoa, chữ thường và chữ số.</p>
+      <label class="form-label d-block">Xác nhận mật khẩu
+        <input class="form-control" name="xacNhan" type="password" [(ngModel)]="form.xacNhan" required maxlength="128" autocomplete="new-password">
+      </label>
+    }
+    @if (thaoTac === 'khoa' || thaoTac === 'mo') {
+      <p>Bạn có muốn {{ thaoTac === 'khoa' ? 'khóa' : 'mở khóa' }} tài khoản này?</p>
+    }
+    <div class="d-flex justify-content-end gap-2 mt-3">
+      <button type="button" class="btn btn-outline-secondary" (click)="DongHopThoai()" [disabled]="dangGui() || dangTaiChiTiet()">
+        {{ thaoTac === 'xem' ? 'Đóng' : 'Hủy' }}
+      </button>
+      @if (thaoTac !== 'xem') {
+        <button class="btn btn-primary" type="submit" [disabled]="dangGui() || dangTaiChiTiet()">
+          {{ dangGui() ? 'Đang xử lý…' : 'Xác nhận' }}
+        </button>
+      }
+    </div>
+  </form>
+</dialog>

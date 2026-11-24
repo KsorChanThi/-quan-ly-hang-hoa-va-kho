@@ -17,15 +17,15 @@
           <div class="mb-3">
             <label class="form-label">Tên hệ thống / Cửa hàng</label>
             <!-- [value] sẽ tự động nhận dữ liệu từ file .ts -->
-            <input type="text" class="form-control" [value]="storeInfo?.name || ''" placeholder="Nhập tên cửa hàng...">
+            <input type="text" class="form-control" [value]="storeInfo.name" placeholder="Nhập tên cửa hàng...">
           </div>
           <div class="mb-3">
             <label class="form-label">Địa chỉ</label>
-            <input type="text" class="form-control" [value]="storeInfo?.address || ''" placeholder="Nhập địa chỉ...">
+            <input type="text" class="form-control" [value]="storeInfo.address" placeholder="Nhập địa chỉ...">
           </div>
           <div class="mb-3">
             <label class="form-label">Số điện thoại liên hệ</label>
-            <input type="text" class="form-control" [value]="storeInfo?.phone || ''" placeholder="Nhập số điện thoại...">
+            <input type="text" class="form-control" [value]="storeInfo.phone" placeholder="Nhập số điện thoại...">
           </div>
           <hr>
           <button type="button" class="btn btn-primary">Lưu thay đổi</button>

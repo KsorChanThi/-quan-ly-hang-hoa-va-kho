@@ -1,50 +1,66 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { environment } from '../../../environments/environment';
+import { Auth } from '../../core/services/auth';
 import { ProductsComponent } from './products';
 
 describe('ProductsComponent', () => {
-  let component: ProductsComponent;
   let fixture: ComponentFixture<ProductsComponent>;
+  let http: HttpTestingController;
 
-  // Khởi tạo môi trường test trước mỗi case
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ProductsComponent] // Component dạng standalone
-    })
-    .compileComponents();
-    
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [ProductsComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(),
+        { provide: Auth, useValue: { phien: signal({ vaiTro: 'Admin' }) } }],
+    });
+    http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ProductsComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges(); // Kích hoạt render HTML
+    fixture.detectChanges();
+    for (const path of ['categories', 'units']) {
+      http.expectOne(req => req.url === `${environment.apiUrl}/${path}`)
+        .flush({ duLieu: [], tongKetQua: 0, trang: 1, kichThuoc: 100 });
+    }
   });
 
+  afterEach(() => http.verify());
+
+  function HoanTat(tonKhoThap = false): void {
+    const duLieu = tonKhoThap ? [{
+      id: 1, ma: 'SP01', ten: 'Sản phẩm thử', tenDanhMuc: 'Thực phẩm',
+      tenDonViTinh: 'Hộp', giaBan: 20000, soLuongTonKho: 0, tonKhoToiThieu: 2, trangThai: 1,
+    }] : [];
+    http.expectOne(req => req.url === `${environment.apiUrl}/products`)
+      .flush({ duLieu, tongKetQua: duLieu.length, trang: 1, kichThuoc: 10, thongKe: [] });
+    fixture.detectChanges();
+  }
+
   it('nên khởi tạo component thành công', () => {
-    expect(component).toBeTruthy();
+    HoanTat();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 
   it('nên hiển thị đúng tiêu đề trang', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    // Tìm thẻ chứa chữ "Quản lý sản phẩm"
-    expect(compiled.textContent).toContain('Quản lý sản phẩm');
+    HoanTat();
+    expect(fixture.nativeElement.textContent).toContain('Quản lý sản phẩm');
   });
 
   it('nên có nút Thêm sản phẩm', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const addButton = compiled.querySelector('.btn-primary'); // Giả sử class nút là btn-primary
+    HoanTat();
+    const addButton = fixture.nativeElement.querySelector('.btn-primary');
     expect(addButton?.textContent).toContain('+ Thêm sản phẩm');
+    expect(addButton.disabled).toBe(false);
   });
 
   it('nên hiển thị cảnh báo tồn kho thấp', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Tồn kho thấp: Vui lòng kiểm tra các mặt hàng sắp hết.');
+    HoanTat(true);
+    expect(fixture.nativeElement.querySelector('.badge').textContent).toContain('Tồn kho thấp');
   });
 
   it('nên hiển thị trạng thái loading khi chưa có dữ liệu', () => {
-    // Ép biến isLoading thành true (như lúc đang chờ gọi API)
-    component.isLoading = true; 
-    fixture.detectChanges(); // Cập nhật lại giao diện
-    
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Đang kết nối cơ sở dữ liệu...');
+    expect(fixture.nativeElement.textContent).toContain('Đang tải sản phẩm…');
+    HoanTat();
   });
 });

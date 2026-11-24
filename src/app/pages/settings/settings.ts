@@ -8,10 +8,10 @@ import { CommonModule } from '@angular/common';
   templateUrl: './settings.html'
 })
 export class SettingsComponent {
-  isLoading: boolean = false;
+  isLoading = false;
   
   // Khai báo sẵn object chứa thông tin cửa hàng chờ API
-  storeInfo: any = {
+  storeInfo = {
     name: '',
     address: '',
     phone: ''

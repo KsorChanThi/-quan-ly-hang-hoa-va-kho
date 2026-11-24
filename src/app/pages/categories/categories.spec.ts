@@ -1,70 +1,70 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { environment } from '../../../environments/environment';
+import { Auth } from '../../core/services/auth';
 import { CategoriesComponent } from './categories';
-import { FormsModule } from '@angular/forms'; // Bắt buộc để không lỗi ngModel
-import { describe, it, expect, beforeEach } from 'vitest';
 
 describe('CategoriesComponent', () => {
-  let component: CategoriesComponent;
   let fixture: ComponentFixture<CategoriesComponent>;
+  let http: HttpTestingController;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [CategoriesComponent, FormsModule]
-    }).compileComponents();
-
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [CategoriesComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(),
+        { provide: Auth, useValue: { phien: signal({ vaiTro: 'Admin' }) } }],
+    });
+    http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(CategoriesComponent);
-    component = fixture.componentInstance;
-    
-    // Gán giá trị mặc định để render lần đầu không bị lỗi
-    component.isLoading = false;
-    component.categories = [];
-    component.isModalOpen = false;
-    component.newCategoryName = '';
-    
-    fixture.detectChanges(); // Render lần đầu
+    fixture.detectChanges();
   });
 
-  it('1. Nên khởi tạo trang Quản lý danh mục thành công', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => http.verify());
+
+  function LayYeuCau() {
+    return http.expectOne(req => req.url === `${environment.apiUrl}/categories`
+      && req.params.get('trang') === '1' && req.params.get('kichThuoc') === '10');
+  }
+
+  function HoanTat() {
+    LayYeuCau().flush({ duLieu: [], tongKetQua: 0, trang: 1, kichThuoc: 10 });
+    fixture.detectChanges();
+  }
+
+  it('1. Nên khởi tạo trang quản lý danh mục thành công', () => {
+    HoanTat();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('2. Nên hiển thị đúng tiêu đề "Quản lý danh mục"', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h3')?.textContent).toContain('Quản lý danh mục');
+  it('2. Nên hiển thị đúng tiêu đề', () => {
+    HoanTat();
+    expect(fixture.nativeElement.querySelector('h4').textContent).toContain('Quản lý danh mục');
   });
 
-  it('3. Nên hiển thị trạng thái Đang tải khi isLoading = true', async () => {
-    component.isLoading = true;
-    fixture.detectChanges(); // Cập nhật giao diện ngay lập tức
-    await fixture.whenStable();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Đang tải danh mục...');
-    // Kiểm tra nút Thêm danh mục bị disabled khi đang loading
-    const addButton = compiled.querySelector('button.btn-primary') as HTMLButtonElement;
-    expect(addButton.disabled).toBeTruthy();
+  it('3. Nên hiển thị trạng thái đang tải khi chờ API', () => {
+    expect(fixture.nativeElement.textContent).toContain('Đang tải danh sách…');
+    expect(fixture.nativeElement.querySelector('button.btn-primary').disabled).toBe(true);
+    HoanTat();
   });
 
-  it('4. Nên hiển thị thông báo rỗng khi không có danh mục nào', async () => {
-    component.isLoading = false;
-    component.categories = [];
+  it('4. Nên hiển thị thông báo khi API trả về danh sách rỗng', () => {
+    HoanTat();
+    expect(fixture.nativeElement.textContent).toContain('Không có danh mục phù hợp.');
+  });
+
+  it('5. Nên mở hộp thoại thêm và hiển thị các trường theo model', async () => {
+    HoanTat();
+    const dialog: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
+    dialog.showModal = vi.fn(() => { dialog.open = true; });
+    fixture.nativeElement.querySelector('button.btn-primary').click();
     fixture.detectChanges();
     await fixture.whenStable();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Chưa có dữ liệu danh mục chờ từ Database.');
-  });
-
-  it('5. Nên hiển thị Modal Overlay khi isModalOpen = true', async () => {
-    component.isModalOpen = true;
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    // Kiểm tra xem class modal-overlay có xuất hiện không
-    const overlay = compiled.querySelector('.modal-overlay');
-    expect(overlay).toBeTruthy();
-    // Kiểm tra validation báo lỗi có hiển thị trong modal không
-    expect(compiled.textContent).toContain('Tên danh mục không được để trống');
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector('input[name="ma"]')?.hasAttribute('required')).toBe(true);
+    expect(dialog.querySelector('input[name="ten"]')?.hasAttribute('required')).toBe(true);
+    expect(dialog.textContent).toContain('Mô tả');
   });
 });

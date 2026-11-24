@@ -1,78 +1,70 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { SuppliersComponent } from './suppliers'; // Nhớ đổi tên component cho đúng với file .ts của mày
-import { FormsModule } from '@angular/forms';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { environment } from '../../../environments/environment';
+import { Auth } from '../../core/services/auth';
+import { SuppliersComponent } from './suppliers';
 
 describe('SuppliersComponent', () => {
-  let component: SuppliersComponent;
   let fixture: ComponentFixture<SuppliersComponent>;
+  let http: HttpTestingController;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [SuppliersComponent, FormsModule] // Bắt buộc có FormsModule vì xài ngModel
-    }).compileComponents();
-
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [SuppliersComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(),
+        { provide: Auth, useValue: { phien: signal({ vaiTro: 'Admin' }) } }],
+    });
+    http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(SuppliersComponent);
-    component = fixture.componentInstance;
-    
-    // Khởi tạo data mặc định để không bị lỗi undefined
-    component.isLoading = false;
-    component.suppliers = [];
-    component.newSupplier = {
-      code: '',
-      name: '',
-      phone: '',
-      email: '',
-      status: 'Đang hợp tác'
-    };
-    
-    fixture.detectChanges(); // Render lần đầu
+    fixture.detectChanges();
   });
 
-  it('1. Nên khởi tạo trang Nhà cung cấp thành công', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => http.verify());
+
+  function LayYeuCau() {
+    return http.expectOne(req => req.url === `${environment.apiUrl}/suppliers`
+      && req.params.get('trang') === '1' && req.params.get('kichThuoc') === '10');
+  }
+
+  function HoanTat() {
+    LayYeuCau().flush({ duLieu: [], tongKetQua: 0, trang: 1, kichThuoc: 10 });
+    fixture.detectChanges();
+  }
+
+  it('1. Nên khởi tạo trang quản lý nhà cung cấp thành công', () => {
+    HoanTat();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('2. Nên hiển thị đúng tiêu đề "Nhà cung cấp"', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h4')?.textContent).toContain('Nhà cung cấp');
+  it('2. Nên hiển thị đúng tiêu đề', () => {
+    HoanTat();
+    expect(fixture.nativeElement.querySelector('h4').textContent).toContain('Quản lý nhà cung cấp');
   });
 
-  it('3. Nên hiển thị trạng thái Đang tải khi isLoading = true', async () => {
-    // 1. Đổi state
-    component.isLoading = true;
-    
-    // 2. Ép Angular cập nhật DOM
-    fixture.detectChanges(); 
-    await fixture.whenStable();
-
-    // 3. Kiểm tra
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Đang tải danh sách...');
+  it('3. Nên hiển thị trạng thái đang tải khi chờ API', () => {
+    expect(fixture.nativeElement.textContent).toContain('Đang tải danh sách…');
+    expect(fixture.nativeElement.querySelector('button.btn-primary').disabled).toBe(true);
+    HoanTat();
   });
 
-  it('4. Nên hiển thị thông báo rỗng khi chưa có nhà cung cấp nào', async () => {
-    // 1. Đổi state
-    component.isLoading = false;
-    component.suppliers = [];
-    
-    // 2. Cập nhật DOM
+  it('4. Nên hiển thị thông báo khi API trả về danh sách rỗng', () => {
+    HoanTat();
+    expect(fixture.nativeElement.textContent).toContain('Không có nhà cung cấp phù hợp.');
+  });
+
+  it('5. Nên mở hộp thoại thêm và hiển thị các trường theo model', async () => {
+    HoanTat();
+    const dialog: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
+    dialog.showModal = vi.fn(() => { dialog.open = true; });
+    fixture.nativeElement.querySelector('button.btn-primary').click();
     fixture.detectChanges();
     await fixture.whenStable();
-
-    // 3. Kiểm tra
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Chưa có nhà cung cấp nào. Vui lòng thêm mới.');
-  });
-
-  it('5. Nên hiển thị đủ các trường nhập liệu trong Modal Thêm nhà cung cấp', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    
-    // Kiểm tra xem các label trong modal có được render đúng không
-    expect(compiled.textContent).toContain('Mã NCC');
-    expect(compiled.textContent).toContain('Tên nhà cung cấp');
-    expect(compiled.textContent).toContain('Số điện thoại');
-    expect(compiled.textContent).toContain('Email');
-    expect(compiled.textContent).toContain('Trạng thái');
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector('input[name="ma"]')?.hasAttribute('required')).toBe(true);
+    expect(dialog.querySelector('input[name="ten"]')?.hasAttribute('required')).toBe(true);
+    expect(dialog.textContent).toContain('Số điện thoại');
   });
 });

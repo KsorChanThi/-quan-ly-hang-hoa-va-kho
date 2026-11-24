@@ -1,1 +1,16 @@
-/* You can add global styles to this file, and also import other style files */
+/* Hộp thoại dùng chiều cao màn hình thực và cuộn riêng khi nội dung dài. */
+dialog[open] {
+  max-inline-size: calc(100% - 1.25rem);
+  max-height: calc(100dvh - 1.25rem);
+  overflow: auto;
+}
+
+.table-responsive {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* Giữ tiêu đề và ô nhập trong bảng đủ chỗ; bảng rộng cuộn bên trong vùng riêng. */
+.table-responsive thead th { white-space: nowrap; }
+dialog .table-responsive .form-select { min-inline-size: 10rem; }
+dialog .table-responsive .form-control { min-inline-size: 6rem; }

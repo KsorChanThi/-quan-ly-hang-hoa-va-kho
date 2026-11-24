@@ -42,3 +42,38 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+appsettings.Local.json
+
+/backend/WarehouseBackend/App_Data/AnhSanPham/
+
+# Đầu ra .NET, kết quả kiểm thử, cache và bản sao lưu mã nguồn
+bin/
+obj/
+TestResults/
+.vs/
+.metadata/
+*.trx
+*.coverage
+*.coveragexml
+coverage.cobertura.xml
+*.log
+*.tmp
+*.zip
+*.rar
+
+# Cấu hình cục bộ và tệp người dùng phát sinh
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+*.user
+*.suo
+*.vsidx
+*.swp
+*.orig
+
+# SQL Server backup and data files
+*.bak
+*.mdf
+*.ldf
